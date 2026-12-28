@@ -1,10 +1,10 @@
 import { useEffect, useState } from 'react';
 import { BrowserRouter, Route, Routes, useLocation } from 'react-router-dom';
-import { Footer, Header } from './components/Layout.jsx';
-import Home from './pages/Home.jsx';
-import Blog from './pages/Blog.jsx';
-import Post from './pages/Post.jsx';
-import { site } from './data/site.js';
+import { Footer, Header } from './components/Layout';
+import Home from './pages/Home';
+import Blog from './pages/Blog';
+import Post from './pages/Post';
+import { site } from './data/site';
 
 function ScrollManager() {
   const { pathname, hash } = useLocation();

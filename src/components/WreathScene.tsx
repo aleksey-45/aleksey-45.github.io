@@ -2,7 +2,7 @@ import { useEffect, useRef } from 'react';
 
 const NS = 'http://www.w3.org/2000/svg';
 
-function mulberry32(a) {
+function mulberry32(a: number): () => number {
   return function () {
     a |= 0;
     a = (a + 0x6d2b79f5) | 0;
@@ -12,7 +12,9 @@ function mulberry32(a) {
   };
 }
 
-const pts = (arr) => arr.map((p) => `${p[0].toFixed(3)},${p[1].toFixed(3)}`).join(' ');
+const pts = (arr: [number, number][]): string =>
+  arr.map((p) => `${p[0].toFixed(3)},${p[1].toFixed(3)}`).join(' ');
+
 export const PETAL_PTS = pts([
   [0.04, 0.18], [0.14, 0.40], [0.30, 0.58], [0.55, 0.71],
   [0.80, 0.73], [0.94, 0.56], [1.00, 0.34], [0.98, 0.18],
@@ -35,7 +37,7 @@ const FILAMENT_PTS = pts([
   [0.55, -0.026], [0.00, -0.035],
 ]);
 const ANTHER_PTS = (() => {
-  const out = [];
+  const out: [number, number][] = [];
   for (let k = 0; k < 8; k++) {
     const a = (k * Math.PI) / 4;
     out.push([1.0 + 0.09 * Math.cos(a), 0.09 * Math.sin(a)]);
@@ -43,8 +45,43 @@ const ANTHER_PTS = (() => {
   return pts(out);
 })();
 
-export default function WreathScene({ className = '' }) {
-  const svgRef = useRef(null);
+type Vec3 = { x: number; y: number; z: number };
+
+interface DirPart {
+  el: SVGElement;
+  kind: 'dir';
+  az: number;
+  fan: number;
+  scale: number;
+  ox: number;
+  small?: boolean;
+}
+interface DiscPart {
+  el: SVGElement;
+  kind: 'disc';
+  along: number;
+  radius: number;
+}
+type Part = DirPart | DiscPart;
+
+interface FlowerState {
+  el: SVGGElement;
+  parts: Part[];
+  pOrder: Element[];
+  axisX: number;
+  axisY: number;
+  axisZ: number;
+  sway: number;
+  swayPhase: number;
+  spin0: number;
+}
+
+interface WreathSceneProps {
+  className?: string;
+}
+
+export default function WreathScene({ className = '' }: WreathSceneProps) {
+  const svgRef = useRef<SVGSVGElement>(null);
 
   useEffect(() => {
     const svg = svgRef.current;
@@ -59,37 +96,41 @@ export default function WreathScene({ className = '' }) {
     const FLOWER_OPACITY = 0.95;
 
     svg.innerHTML = `<rect width="${VBW}" height="${VBH}" fill="#000"/><g class="flowers"></g>`;
-    const flowersLayer = svg.querySelector('.flowers');
+    const flowersLayer = svg.querySelector('.flowers') as SVGGElement;
 
-    const flowers = [];
+    const flowers: FlowerState[] = [];
     for (let i = 0; i < N; i++) {
       const rng = mulberry32(0x9e3779b9 ^ Math.imul(i + 1, 0x85ebca6b));
-      const g = document.createElementNS(NS, 'g');
+      const g = document.createElementNS(NS, 'g') as SVGGElement;
       g.setAttribute('class', 'flower');
-      const parts = [];
+      const parts: Part[] = [];
 
-      function addPoly(cls, kind, points, params) {
-        const el = document.createElementNS(NS, 'polygon');
+      function addPoly(
+        cls: string,
+        points: string,
+        params: Omit<DirPart, 'el' | 'kind'>
+      ): SVGElement {
+        const el = document.createElementNS(NS, 'polygon') as SVGPolygonElement;
         el.setAttribute('class', cls);
         el.setAttribute('points', points);
         g.appendChild(el);
-        parts.push(Object.assign({ el, kind }, params));
+        parts.push({ el, kind: 'dir', ...params });
         return el;
       }
-      function addCircle(cls, kind, params) {
-        const el = document.createElementNS(NS, 'circle');
+      function addCircle(cls: string, params: Omit<DiscPart, 'el' | 'kind'>): SVGElement {
+        const el = document.createElementNS(NS, 'circle') as SVGCircleElement;
         el.setAttribute('class', cls);
         el.setAttribute('r', '1');
         g.appendChild(el);
-        parts.push(Object.assign({ el, kind }, params));
+        parts.push({ el, kind: 'disc', ...params });
         return el;
       }
 
-      addPoly('calyx', 'dir', CALYX_PTS, { az: 0, fan: Math.PI, scale: 0.42, ox: 0 });
-      addCircle('disc', 'disc', { along: 0.22, radius: 0.16 });
+      addPoly('calyx', CALYX_PTS, { az: 0, fan: Math.PI, scale: 0.42, ox: 0 });
+      addCircle('disc', { along: 0.22, radius: 0.16 });
 
       for (let k = 0; k < 5; k++) {
-        addPoly('sepal', 'dir', SEPAL_PTS, {
+        addPoly('sepal', SEPAL_PTS, {
           az: ((k * 72 + 36 + (rng() - 0.5) * 10) * Math.PI) / 180,
           fan: 1.85 + (rng() - 0.5) * 0.2,
           scale: 0.34 + rng() * 0.05,
@@ -98,27 +139,26 @@ export default function WreathScene({ className = '' }) {
       }
       const petal0 = rng() * TAU;
       for (let k = 0; k < 5; k++) {
-        addPoly(k % 2 ? 'petal hi' : 'petal', 'dir', PETAL_PTS, {
+        addPoly(k % 2 ? 'petal hi' : 'petal', PETAL_PTS, {
           az: petal0 + (k * TAU) / 5 + (rng() - 0.5) * 0.1,
           fan: 1.2 + (rng() - 0.5) * 0.1,
           scale: 0.88 + rng() * 0.08,
           ox: 0.28,
-          wide: 1,
         });
       }
       for (let k = 0; k < 8; k++) {
         const az = ((k * 45 + (rng() - 0.5) * 22) * Math.PI) / 180;
         const fan = 0.3 + rng() * 0.42;
         const len = 0.52 + rng() * 0.26;
-        addPoly('filament', 'dir', FILAMENT_PTS, { az, fan, scale: len, ox: 0.2 });
-        addPoly('anther', 'dir', ANTHER_PTS, { az, fan, scale: len, ox: 0.2 });
+        addPoly('filament', FILAMENT_PTS, { az, fan, scale: len, ox: 0.2 });
+        addPoly('anther', ANTHER_PTS, { az, fan, scale: len, ox: 0.2 });
       }
       {
         const az = rng() * TAU;
         const fan = 0.14 + rng() * 0.12;
         const len = 0.74 + rng() * 0.12;
-        addPoly('filament', 'dir', FILAMENT_PTS, { az, fan, scale: len, ox: 0.2 });
-        addPoly('anther', 'dir', ANTHER_PTS, { az, fan, scale: len, ox: 0.2, small: true });
+        addPoly('filament', FILAMENT_PTS, { az, fan, scale: len, ox: 0.2 });
+        addPoly('anther', ANTHER_PTS, { az, fan, scale: len, ox: 0.2, small: true });
       }
 
       g.setAttribute('opacity', '0');
@@ -137,11 +177,11 @@ export default function WreathScene({ className = '' }) {
     }
 
     let sinY = 0, cosY = 1, sinP = 0, cosP = 1;
-    function setView(yaw, pitch) {
+    function setView(yaw: number, pitch: number) {
       sinY = Math.sin(yaw); cosY = Math.cos(yaw);
       sinP = Math.sin(pitch); cosP = Math.cos(pitch);
     }
-    function project(x, y, z, o) {
+    function project(x: number, y: number, z: number, o: Float64Array) {
       const y1 = y * cosP - z * sinP;
       const z1 = y * sinP + z * cosP;
       const x2 = x * cosY + z1 * sinY;
@@ -155,19 +195,19 @@ export default function WreathScene({ className = '' }) {
 
     const P0 = new Float64Array(4), P1 = new Float64Array(4), P2 = new Float64Array(4), P3 = new Float64Array(4);
     const PR = new Float64Array(4);
-    let order = [];
+    let order: number[] = [];
 
     const MIN_FACE_ANGLE = (30 * Math.PI) / 180;
     const MAX_FACE_ANGLE = (60 * Math.PI) / 180;
-    const VAX = { x: 0, y: 0, z: 0 };
+    const VAX: Vec3 = { x: 0, y: 0, z: 0 };
     function updateViewAxis() {
       VAX.x = -sinY;
       VAX.y = sinP * cosY;
       VAX.z = cosP * cosY;
     }
-    function rotateBasis(Bs, kx, ky, kz, a) {
+    function rotateBasis(Bs: { u: Vec3; v: Vec3; n: Vec3 }, kx: number, ky: number, kz: number, a: number) {
       const c = Math.cos(a), s = Math.sin(a);
-      const apply = (v) => {
+      const apply = (v: Vec3) => {
         const d = kx * v.x + ky * v.y + kz * v.z;
         const cx = ky * v.z - kz * v.y;
         const cy = kz * v.x - kx * v.z;
@@ -181,16 +221,16 @@ export default function WreathScene({ className = '' }) {
 
     const SPEED_AMP = 0.3;
     const SPEED_CYC = 1;
-    function uAtProgress(frac) {
+    function uAtProgress(frac: number): number {
       const w = TAU * SPEED_CYC;
       return frac - (SPEED_AMP / w) * (Math.cos(w * frac) - 1);
     }
 
-    function render(phase, yaw, pitch, time) {
+    function render(phase: number, yaw: number, pitch: number, time: number) {
       setView(yaw, pitch);
       updateViewAxis();
 
-      const items = [];
+      const items: { i: number; z: number }[] = [];
       for (let i = 0; i < N; i++) {
         const ui = (((phase + i / N) % 1) + 1) % 1;
         const u = uAtProgress(ui);
@@ -260,7 +300,7 @@ export default function WreathScene({ className = '' }) {
         dEl.el.setAttribute('opacity', String(FLOWER_OPACITY));
 
         const vzx = -sinY, vzy = sinP * cosY, vzz = cosP * cosY;
-        const elemItems = [];
+        const elemItems: { el: SVGElement; depth: number }[] = [];
         for (const part of dEl.parts) {
           if (part.kind === 'disc') {
             const r = part.radius;
@@ -329,7 +369,7 @@ export default function WreathScene({ className = '' }) {
     }
 
     const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
-    function onPointer(e) {
+    function onPointer(e: PointerEvent) {
       pointer.tx = Math.max(-1, Math.min(1, (e.clientX / innerWidth) * 2 - 1));
       pointer.ty = Math.max(-1, Math.min(1, (e.clientY / innerHeight) * 2 - 1));
     }
@@ -338,7 +378,7 @@ export default function WreathScene({ className = '' }) {
     const reduce = matchMedia('(prefers-reduced-motion: reduce)');
     let raf = 0, t0 = 0;
 
-    function frame(t) {
+    function frame(t: number) {
       if (!t0) t0 = t;
       const time = (t - t0) / 1000;
       pointer.x += (pointer.tx - pointer.x) * 0.055;

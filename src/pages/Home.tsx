@@ -1,6 +1,6 @@
 import { Link } from 'react-router-dom';
-import WreathScene from '../components/WreathScene.jsx';
-import { projects } from '../data/projects.js';
+import WreathScene from '../components/WreathScene';
+import { projects } from '../data/projects';
 
 export default function Home() {
   return (
@@ -22,7 +22,9 @@ export default function Home() {
               <p className="eyebrow">PROJECTS</p>
               <h2>做过的东西</h2>
             </div>
-            <span className="section__count">{String(projects.length).padStart(2, '0')} ENTRIES</span>
+            <span className="section__count">
+              {String(projects.length).padStart(2, '0')} ENTRIES
+            </span>
           </div>
 
           <ol className="rows">
@@ -49,23 +51,43 @@ export default function Home() {
         <div className="wrap">
           <div className="about__grid">
             <div>
-              <p className="eyebrow" style={{ marginBottom: 18 }}>ABOUT</p>
+              <p className="eyebrow" style={{ marginBottom: 18 }}>
+                ABOUT
+              </p>
               <p>
                 <strong>我是 RoFtaCD。</strong>
                 写代码，也写东西。平时折腾系统与工具、游戏、量化实验，以及一些说不清为什么但就是想做出来的小项目。
               </p>
               <p>
-                这个主页只有黑白灰。顶上的山樱花环由 64 朵五瓣花组成，沿一条横向的立体 8 字轨道运行，
-                每一朵都转回镜头一侧，只靠透明度分层。点进去是博客，文章也按同一套规则排。
+                这个主页只有黑白灰。顶上的山樱花环由 64 朵五瓣花组成，沿一条横向的立体 8
+                字轨道运行，每一朵都转回镜头一侧，只靠透明度分层。点进去是博客，文章也按同一套规则排。
               </p>
             </div>
             <dl className="about__facts">
-              <div><dt>NAME</dt><dd>RoFtaCD</dd></div>
-              <div><dt>GITHUB</dt><dd>aleksey-45</dd></div>
-              <div><dt>STACK</dt><dd>C++ · Rust · Go</dd></div>
-              <div><dt>ALSO</dt><dd>Python · React</dd></div>
-              <div><dt>PLAY</dt><dd>Godot</dd></div>
-              <div><dt>PALETTE</dt><dd>Black · White · Gray</dd></div>
+              <div>
+                <dt>NAME</dt>
+                <dd>RoFtaCD</dd>
+              </div>
+              <div>
+                <dt>GITHUB</dt>
+                <dd>aleksey-45</dd>
+              </div>
+              <div>
+                <dt>STACK</dt>
+                <dd>C++ · Rust · Go</dd>
+              </div>
+              <div>
+                <dt>ALSO</dt>
+                <dd>Python · React</dd>
+              </div>
+              <div>
+                <dt>PLAY</dt>
+                <dd>Godot</dd>
+              </div>
+              <div>
+                <dt>PALETTE</dt>
+                <dd>Black · White · Gray</dd>
+              </div>
             </dl>
           </div>
         </div>

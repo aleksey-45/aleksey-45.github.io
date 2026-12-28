@@ -1,4 +1,12 @@
-export const projects = [
+export interface Project {
+  no: string;
+  title: string;
+  desc: string;
+  tag: string;
+  year: string;
+}
+
+export const projects: Project[] = [
   {
     no: '01',
     title: 'AIAOMR',

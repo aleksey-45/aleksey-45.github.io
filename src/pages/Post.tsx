@@ -3,19 +3,21 @@ import { Link, useParams } from 'react-router-dom';
 import { marked } from 'marked';
 import markedKatex from 'marked-katex-extension';
 import 'katex/dist/katex.min.css';
-import { formatDate, getPost, posts } from '../content/index.js';
+import { formatDate, getPost, posts } from '../content';
 
 marked.use(markedKatex({ throwOnError: false, nonStandard: true }));
 
 export default function Post() {
-  const { slug } = useParams();
+  const { slug = '' } = useParams<{ slug: string }>();
   const post = getPost(slug);
-  const html = useMemo(() => (post ? marked.parse(post.body) : ''), [post]);
+  const html = useMemo(() => (post ? (marked.parse(post.body) as string) : ''), [post]);
 
   if (!post) {
     return (
       <main className="wrap post-page">
-        <Link className="post__back" to="/blog">← 返回文章列表</Link>
+        <Link className="post__back" to="/blog">
+          ← 返回文章列表
+        </Link>
         <h1 className="post__title">没有这篇文章</h1>
       </main>
     );
@@ -28,9 +30,11 @@ export default function Post() {
   return (
     <main className="wrap post-page">
       <article>
-        <Link className="post__back" to="/blog">← 返回文章列表</Link>
+        <Link className="post__back" to="/blog">
+          ← 返回文章列表
+        </Link>
         <header className="post__header">
-          <p className="eyebrow">{post.tags.map((t) => t).join(' / ') || 'NOTE'}</p>
+          <p className="eyebrow">{post.tags.join(' / ') || 'NOTE'}</p>
           <h1 className="post__title">{post.title}</h1>
           <div className="post__meta">
             <time dateTime={post.date}>{formatDate(post.date)}</time>
@@ -46,13 +50,17 @@ export default function Post() {
             <span>← 更早</span>
             <strong>{older.title}</strong>
           </Link>
-        ) : <span />}
+        ) : (
+          <span />
+        )}
         {newer ? (
           <Link className="next" to={`/blog/${newer.slug}`}>
             <span>更新 →</span>
             <strong>{newer.title}</strong>
           </Link>
-        ) : <span />}
+        ) : (
+          <span />
+        )}
       </nav>
     </main>
   );

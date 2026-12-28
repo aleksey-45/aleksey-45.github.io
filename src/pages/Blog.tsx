@@ -1,7 +1,12 @@
 import { Link } from 'react-router-dom';
-import { allTags, formatDate, posts } from '../content/index.js';
+import { allTags, formatDate, posts } from '../content';
 
-export default function Blog({ tag, onTagChange }) {
+interface BlogProps {
+  tag: string;
+  onTagChange: (tag: string) => void;
+}
+
+export default function Blog({ tag, onTagChange }: BlogProps) {
   const visible = tag ? posts.filter((p) => p.tags.includes(tag)) : posts;
   return (
     <main className="wrap blog">
@@ -32,7 +37,9 @@ export default function Blog({ tag, onTagChange }) {
         {visible.map((p, idx) => (
           <li className="row" key={p.slug}>
             <Link className="row__inner link" to={`/blog/${p.slug}`}>
-              <span className="row__no">NO. {String(visible.length - idx).padStart(3, '0')}</span>
+              <span className="row__no">
+                NO. {String(visible.length - idx).padStart(3, '0')}
+              </span>
               <span>
                 <h3 className="row__title">{p.title}</h3>
                 <p className="row__desc">{p.description}</p>

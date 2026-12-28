@@ -34,9 +34,9 @@ tags: [生成, 几何]
 
 ## 结构
 
-- `src/components/WreathScene.jsx` — 花环场景（3D 投影、朝向约束、速度曲线、深度排序）
-- `src/data/projects.js` — 主页项目条目
-- `src/pages/` — Home / Blog / Post
+- `src/components/WreathScene.tsx` — 花环场景（3D 投影、朝向约束、速度曲线、深度排序）
+- `src/data/projects.ts` — 主页项目条目
+- `src/pages/` — Home / Blog / Post（TSX）
 - `public/archive/` — 归档的 concept.html 与早期 index.html
 
 ## 部署
