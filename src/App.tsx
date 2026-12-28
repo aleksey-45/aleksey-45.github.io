@@ -1,11 +1,20 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { BrowserRouter, Route, Routes, useLocation, useSearchParams } from 'react-router-dom';
 import { Footer, Header, type Theme } from './components/Layout';
-import Home from './pages/Home';
-import Blog from './pages/Blog';
-import Post from './pages/Post';
-import { getPost } from './content';
+import { getPostMeta } from './content';
 import { site } from './data/site';
+
+const Home = lazy(() => import('./pages/Home'));
+const Blog = lazy(() => import('./pages/Blog'));
+const Post = lazy(() => import('./pages/Post'));
+
+function RouteFallback() {
+  return (
+    <main className="wrap route-fallback">
+      <p role="status">加载中…</p>
+    </main>
+  );
+}
 
 function ScrollManager() {
   const { pathname, hash } = useLocation();
@@ -61,7 +70,7 @@ function AppRoutes() {
     if (pathname === '/') document.title = site.name;
     else if (pathname === '/blog') document.title = tag ? `${tag} / 文章 / ${site.name}` : `文章 / ${site.name}`;
     else {
-      const post = getPost(pathname.replace(/^\/blog\//, ''));
+      const post = getPostMeta(pathname.replace(/^\/blog\//, ''));
       document.title = post ? `${post.title} / ${site.name}` : `文章 / ${site.name}`;
     }
   }, [pathname, tag]);
@@ -70,12 +79,14 @@ function AppRoutes() {
     <>
       <ScrollManager />
       <Header theme={theme} onToggleTheme={toggleTheme} />
-      <Routes>
-        <Route path="/" element={<Home />} />
-        <Route path="/blog" element={<Blog tag={tag} onTagChange={setTag} />} />
-        <Route path="/blog/:slug" element={<Post />} />
-        <Route path="*" element={<Home />} />
-      </Routes>
+      <Suspense fallback={<RouteFallback />}>
+        <Routes>
+          <Route path="/" element={<Home />} />
+          <Route path="/blog" element={<Blog tag={tag} onTagChange={setTag} />} />
+          <Route path="/blog/:slug" element={<Post />} />
+          <Route path="*" element={<Home />} />
+        </Routes>
+      </Suspense>
       <Footer />
     </>
   );

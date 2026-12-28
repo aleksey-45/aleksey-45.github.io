@@ -1,17 +1,59 @@
-import { useEffect, useMemo } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import 'katex/dist/katex.min.css';
-import { formatDate, getPost, posts } from '../content';
-import { renderMarkdown } from '../lib/markdown';
+import { formatDate, getPostMeta, loadPost, posts, type Post as PostData } from '../content';
+import type { Heading } from '../lib/markdown';
 import { site } from '../data/site';
+
+interface Rendered {
+  post: PostData;
+  html: string;
+  headings: Heading[];
+}
+
+const renderedCache = new Map<string, Rendered>();
 
 export default function Post() {
   const { slug = '' } = useParams<{ slug: string }>();
-  const post = getPost(slug);
-  const { html, headings } = useMemo(
-    () => (post ? renderMarkdown(post.body) : { html: '', headings: [] }),
-    [post],
-  );
+  const [rendered, setRendered] = useState<Rendered | null>(() => renderedCache.get(slug) ?? null);
+  const [missing, setMissing] = useState(() => !getPostMeta(slug));
+
+  useEffect(() => {
+    const cached = renderedCache.get(slug);
+    if (cached) {
+      setRendered(cached);
+      setMissing(false);
+      return undefined;
+    }
+    if (!getPostMeta(slug)) {
+      setRendered(null);
+      setMissing(true);
+      return undefined;
+    }
+    let cancelled = false;
+    setRendered(null);
+    setMissing(false);
+    (async () => {
+      const [post, markdown] = await Promise.all([
+        loadPost(slug),
+        import('../lib/markdown'),
+        import('katex/dist/katex.min.css'),
+      ]);
+      if (!post) {
+        if (!cancelled) setMissing(true);
+        return;
+      }
+      const { html, headings } = markdown.renderMarkdown(post.body);
+      const entry: Rendered = { post, html, headings };
+      renderedCache.set(slug, entry);
+      if (!cancelled) setRendered(entry);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [slug]);
+
+  const current = rendered && rendered.post.slug === slug ? rendered : null;
+  const headings = current?.headings ?? [];
 
   useEffect(() => {
     if (!headings.length) return undefined;
@@ -19,6 +61,8 @@ export default function Post() {
       .map((h) => document.getElementById(h.id))
       .filter((el): el is HTMLElement => el !== null);
     if (!headingEls.length) return undefined;
+    const tocLinks = Array.from(document.querySelectorAll<HTMLAnchorElement>('.toc a'));
+    let currentId = '';
 
     const update = () => {
       const offset = window.innerHeight * 0.3;
@@ -27,10 +71,12 @@ export default function Post() {
         if (el.getBoundingClientRect().top <= offset) active = el.id;
         else break;
       }
-      document.querySelectorAll<HTMLAnchorElement>('.toc a').forEach((a) => {
+      if (active === currentId) return;
+      currentId = active;
+      for (const a of tocLinks) {
         if (a.getAttribute('href') === `#${active}`) a.setAttribute('aria-current', 'true');
         else a.removeAttribute('aria-current');
-      });
+      }
     };
     update();
     window.addEventListener('scroll', update, { passive: true });
@@ -41,7 +87,7 @@ export default function Post() {
     };
   }, [headings, slug]);
 
-  if (!post) {
+  if (missing) {
     return (
       <main className="wrap post-page post-page--missing">
         <Link className="post__back" to="/blog">
@@ -54,6 +100,20 @@ export default function Post() {
     );
   }
 
+  if (!current) {
+    return (
+      <main className="wrap post-page post-page--loading">
+        <Link className="post__back" to="/blog">
+          <span className="post__back-arrow" aria-hidden="true">←</span>
+          <span className="post__back-label post__back-label--full">返回文章列表</span>
+          <span className="post__back-label post__back-label--short">返回</span>
+        </Link>
+        <p className="post__loading" role="status">正在加载文章…</p>
+      </main>
+    );
+  }
+
+  const { post, html } = current;
   const idx = posts.findIndex((p) => p.slug === slug);
   const newer = idx > 0 ? posts[idx - 1] : null;
   const older = idx < posts.length - 1 ? posts[idx + 1] : null;

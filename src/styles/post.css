@@ -43,6 +43,14 @@
   text-wrap: balance;
 }
 .post-page--missing { min-height: 60vh; }
+.post-page--loading { min-height: 60vh; }
+.post__loading {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-2);
+  letter-spacing: 0.08em;
+  color: var(--dim);
+}
 
 .toc {
   margin: 0 0 36px;

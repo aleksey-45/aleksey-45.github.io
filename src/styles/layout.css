@@ -52,6 +52,20 @@
 .nav a:hover,
 .nav a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--line-strong); }
 
+.route-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 70vh;
+}
+.route-fallback p {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-2);
+  letter-spacing: 0.08em;
+  color: var(--dim);
+}
+
 /* ---------- footer ---------- */
 .site-footer {
   border-top: 1px solid var(--line);
