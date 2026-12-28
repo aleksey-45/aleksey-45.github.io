@@ -1,0 +1,23 @@
+{
+  "name": "rof-ta-cd-blog",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && node -e \"import('node:fs').then(fs=>fs.copyFileSync('dist/index.html','dist/404.html'))\"",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "katex": "^0.18.11",
+    "marked": "^15.0.12",
+    "marked-katex-extension": "^5.1.13",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "react-router-dom": "^7.6.0"
+  },
+  "devDependencies": {
+    "@vitejs/plugin-react": "^4.4.1",
+    "vite": "^6.3.5"
+  }
+}
