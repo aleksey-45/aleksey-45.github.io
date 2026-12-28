@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KANDINSKY / GRID — 山樱花环</title>
+<style>
+  :root { color-scheme: dark; }
+  html, body { height: 100%; margin: 0; background: #000; }
+  body { overflow: hidden; }
+  main { position: fixed; inset: 0; }
+  #stage { display: block; width: 100%; height: 100%; }
+
+  .flower { fill: #fff; }
+  .flower .petal { opacity: 0.45; }
+  .flower .petal.hi { opacity: 0.55; }
+  .flower .calyx { opacity: 0.35; }
+  .flower .sepal { opacity: 0.38; }
+  .flower .filament { opacity: 0.42; }
+  .flower .anther { opacity: 0.95; }
+  .flower .disc { opacity: 0.25; }
+</style>
+</head>
+<body>
+<main>
+<svg id="stage" viewBox="0 0 840 600" preserveAspectRatio="xMidYMid meet" role="img"
+     aria-label="64 朵朝向各异的黑白灰山樱桃五瓣花沿三维横向八字轨迹运行的花环"></svg>
+</main>
+<script>
+(function () {
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.getElementById('stage');
+
+  /* ---------- scene constants (viewBox units) ---------- */
+  const VBW = 840, VBH = 600, CX = 445, CY = 300;
+  // 3D lemniscate: x=Acosθ, y=Bsin2θ, z=-DZsinθ.
+  // The negative z term makes the LEFT lobe (θ≈π) the near one, so
+  // perspective enlarges it and shrinks the right lobe. Small B/DZ/pitch
+  // keeps the whole figure flat.
+  const A = 340, B = 68, DZ = 150;
+  const N = 64, RD = 9.5 * 0.85, PERIOD = 28 / 0.75; // whole loop runs at 0.75x speed
+  const TAU = Math.PI * 2;
+  const CAM = 760;                  // camera distance = focal length
+  const BASE_YAW = 0.34, BASE_PITCH = 0.18;
+
+  /* ---------- static scene ---------- */
+  svg.innerHTML = `<rect width="${VBW}" height="${VBH}" fill="#000"/><g id="flowers"></g>`;
+
+  const flowersLayer = svg.querySelector('#flowers');
+
+  /* ---------- Prunus campanulata flower: filled polygons + circles ---------- */
+  function mulberry32(a) {
+    return function () {
+      a |= 0; a = (a + 0x6D2B79F5) | 0;
+      let t = Math.imul(a ^ (a >>> 15), 1 | a);
+      t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  }
+  function ptsStr(pts) {
+    return pts.map(p => `${p[0].toFixed(3)},${p[1].toFixed(3)}`).join(' ');
+  }
+
+  // Broad obovate cherry petal (5 per flower, free, wide fan), with the shallow
+  // emarginate (notched) apex that P. campanulata petals characteristically have.
+  // Reference photos show open, overlapping broad petals on a flat plane.
+  // x = radial 0..1 from the calyx throat, y = half-width in petal lengths.
+  const PETAL_PTS = ptsStr([
+    [0.04, 0.18], [0.14, 0.40], [0.30, 0.58], [0.55, 0.71],
+    [0.80, 0.73], [0.94, 0.56], [1.00, 0.34], [0.98, 0.18],
+    [0.94, 0.09], [0.84, 0.00],   // emarginate notch (deeper cut at the tip)
+    [0.94, -0.09], [0.98, -0.18], [1.00, -0.34], [0.94, -0.56],
+    [0.80, -0.73], [0.55, -0.71], [0.30, -0.58], [0.14, -0.40], [0.04, -0.18],
+  ]);
+  // Cup-shaped calyx tube at the throat (short, ribbed bell) + 5 reflexed sepals.
+  const CALYX_PTS = ptsStr([
+    [0.00, 0.10], [0.25, 0.12], [0.55, 0.14], [0.80, 0.24], [1.00, 0.34],
+    [0.86, 0.14], [0.82, 0.0],
+    [0.86, -0.14], [1.00, -0.34],
+    [0.80, -0.24], [0.55, -0.14], [0.25, -0.12], [0.00, -0.10],
+  ]);
+  const SEPAL_PTS = ptsStr([
+    [0.00, 0.20], [0.45, 0.28], [0.85, 0.20], [1.00, 0.00],
+    [0.85, -0.20], [0.45, -0.28], [0.00, -0.20],
+  ]);
+  // Tapered stamen filament with small round anther at the tip.
+  const FILAMENT_PTS = ptsStr([
+    [0.00, 0.035], [0.55, 0.026], [1.00, 0.016], [1.00, -0.016],
+    [0.55, -0.026], [0.00, -0.035],
+  ]);
+  const ANTHER_PTS = (function () {
+    const out = [];
+    for (let k = 0; k < 8; k++) {
+      const a = k * Math.PI / 4;
+      out.push([1.0 + 0.09 * Math.cos(a), 0.09 * Math.sin(a)]);
+    }
+    return ptsStr(out);
+  })();
+
+  // Flower: 5 free cupped petals around an open centre, 5 reflexed sepals at
+  // the throat, a small calyx cup, 10 stamens with anthers, 1 longer style.
+  // The two reference photos show a half-open cup with the petal fan spread
+  // ~90-110 degrees from the axis and the stamen tuft clearing the calyx.
+  const flowers = [];
+  for (let i = 0; i < N; i++) {
+    const rng = mulberry32(0x9e3779b9 ^ Math.imul(i + 1, 0x85ebca6b));
+    const g = document.createElementNS(NS, 'g');
+    g.setAttribute('class', 'flower');
+    const parts = [];
+
+    function addPoly(cls, kind, points, params) {
+      const el = document.createElementNS(NS, 'polygon');
+      el.setAttribute('class', cls);
+      el.setAttribute('points', points);
+      g.appendChild(el);
+      parts.push(Object.assign({ el, kind }, params));
+      return el;
+    }
+    function addCircle(cls, kind, params) {
+      const el = document.createElementNS(NS, 'circle');
+      el.setAttribute('class', cls);
+      el.setAttribute('r', '1');
+      g.appendChild(el);
+      parts.push(Object.assign({ el, kind }, params));
+      return el;
+    }
+
+    // Calyx tube + disc at the throat (drawn first)
+    addPoly('calyx', 'dir', CALYX_PTS, { az: 0, fan: Math.PI, scale: 0.42, ox: 0 });
+    addCircle('disc', 'disc', { along: 0.22, radius: 0.16 });
+
+    // 5 reflexed sepals around the calyx rim
+    for (let k = 0; k < 5; k++) {
+      addPoly('sepal', 'dir', SEPAL_PTS, {
+        az: (k * 72 + 36 + (rng() - 0.5) * 10) * Math.PI / 180,
+        fan: 1.85 + (rng() - 0.5) * 0.2,
+        scale: 0.34 + rng() * 0.05,
+        ox: 0.1,
+      });
+    }
+    // 5 free petals: open fan at ~1.2 rad from the axis (~69°), a half-open
+    // cherry cup.
+    const petal0 = rng() * TAU;
+    for (let k = 0; k < 5; k++) {
+      addPoly(k % 2 ? 'petal hi' : 'petal', 'dir', PETAL_PTS, {
+        az: petal0 + k * TAU / 5 + (rng() - 0.5) * 0.10,
+        fan: 1.2 + (rng() - 0.5) * 0.10,
+        scale: 0.88 + rng() * 0.08,
+        ox: 0.28,
+        wide: 1,
+      });
+    }
+    // stamens: 8 filaments with anthers, splayed wide across the open centre
+    // so the cluster stays visible over the petals (like the photos).
+    for (let k = 0; k < 8; k++) {
+      const az = (k * 45 + (rng() - 0.5) * 22) * Math.PI / 180;
+      const fan = 0.30 + rng() * 0.42;
+      const len = 0.52 + rng() * 0.26;
+      addPoly('filament', 'dir', FILAMENT_PTS, { az, fan, scale: len, ox: 0.20 });
+      addPoly('anther', 'dir', ANTHER_PTS, { az, fan, scale: len, ox: 0.20 });
+    }
+    // single style + stigma
+    {
+      const az = rng() * TAU;
+      const fan = 0.14 + rng() * 0.12;
+      const len = 0.74 + rng() * 0.12;
+      addPoly('filament', 'dir', FILAMENT_PTS, { az, fan, scale: len, ox: 0.20 });
+      addPoly('anther', 'dir', ANTHER_PTS, { az, fan, scale: len, ox: 0.20, small: true });
+    }
+
+    g.setAttribute('opacity', '0');
+    flowersLayer.appendChild(g);
+
+    flowers.push({
+      el: g,
+      parts,
+      pOrder: [],
+      // Blossom axis: tipped partway toward the viewer so the open face reads
+      // as a flower (never fully face-on, never edge-on). ~45-65° off the view
+      // axis, safely above the 32° face-on limit.
+      axisX: (rng() - 0.5) * 0.45,
+      axisY: 0.78 + rng() * 0.20,
+      axisZ: 0.55 + rng() * 0.20,
+      sway: 0.04 + rng() * 0.05,
+      swayPhase: rng() * TAU,
+      spin0: rng() * TAU,
+    });
+  }
+
+  /* ---------- 3D projection ---------- */
+  let sinY = 0, cosY = 1, sinP = 0, cosP = 1;
+  function setView(yaw, pitch) {
+    sinY = Math.sin(yaw); cosY = Math.cos(yaw);
+    sinP = Math.sin(pitch); cosP = Math.cos(pitch);
+  }
+  // project world (x, y down, z toward viewer) -> out = [sx, sy, scale, depth]
+  function project(x, y, z, o) {
+    const y1 = y * cosP - z * sinP;
+    const z1 = y * sinP + z * cosP;
+    const x2 = x * cosY + z1 * sinY;
+    const z2 = -x * sinY + z1 * cosY;
+    const s = CAM / (CAM - z2);
+    o[0] = CX + x2 * s;
+    o[1] = CY + y1 * s;
+    o[2] = s;
+    o[3] = z2;
+  }
+  const FLOWER_OPACITY = 0.95;
+
+  const P0 = new Float64Array(4), P1 = new Float64Array(4), P2 = new Float64Array(4), P3 = new Float64Array(4);
+  const PR = new Float64Array(4);
+  let order = [];
+
+  // Blossom (stamen) axis must sit in a 30..60 degree band against the
+  // camera's view axis (camera-space z), so every flower shows its centre at a
+  // natural three-quarter angle: never face-on, never edge-on.
+  const MIN_FACE_ANGLE = 30 * Math.PI / 180;
+  const MAX_FACE_ANGLE = 60 * Math.PI / 180;
+  const VAX = { x: 0, y: 0, z: 0 };
+  function updateViewAxis() {
+    VAX.x = -sinY;
+    VAX.y = sinP * cosY;
+    VAX.z = cosP * cosY;
+  }
+  function rotateBasis(B, kx, ky, kz, a) {
+    const c = Math.cos(a), s = Math.sin(a);
+    const apply = (v) => {
+      const d = kx * v.x + ky * v.y + kz * v.z;
+      const cx = ky * v.z - kz * v.y;
+      const cy = kz * v.x - kx * v.z;
+      const cz = kx * v.y - ky * v.x;
+      v.x = v.x * c + cx * s + kx * d * (1 - c);
+      v.y = v.y * c + cy * s + ky * d * (1 - c);
+      v.z = v.z * c + cz * s + kz * d * (1 - c);
+    };
+    apply(B.u); apply(B.v); apply(B.n);
+  }
+
+  // Sinusoidal track speed profile (mean 1): du/df = 1 + AMP sin(2π CYC f).
+  // AMP 0.30: speed oscillates 0.70..1.30 around the mean.
+  const SPEED_AMP = 0.3;
+  const SPEED_CYC = 1;
+  function uAtProgress(frac) {
+    const w = TAU * SPEED_CYC;
+    return frac - (SPEED_AMP / w) * (Math.cos(w * frac) - 1);
+  }
+
+  /* ---------- per-frame render ---------- */
+  function render(phase, yaw, pitch, time) {
+    setView(yaw, pitch);
+    updateViewAxis();
+
+    const items = [];
+    for (let i = 0; i < N; i++) {
+      const ui = ((phase + i / N) % 1 + 1) % 1;
+      const u = uAtProgress(ui);
+      const th = u * TAU;
+      const c = Math.cos(th), s = Math.sin(th);
+      const px = A * c, py = B * Math.sin(2 * th), pz = -DZ * s;
+
+      const dEl = flowers[i];
+
+      // Blossom axis N: leans down toward the viewer with per-flower tilt/sway.
+      const sway = dEl.sway * Math.sin(time * 0.5 + dEl.swayPhase);
+      let nx = dEl.axisX + sway;
+      let ny = dEl.axisY;
+      let nz = dEl.axisZ + dEl.sway * 0.6 * Math.cos(time * 0.42 + dEl.swayPhase);
+      const nl = Math.hypot(nx, ny, nz);
+      nx /= nl; ny /= nl; nz /= nl;
+
+      // Orthonormal mouth plane (U, V) perpendicular to N
+      let ux = ny, uy = -nx, uz = 0;
+      const ul = Math.hypot(ux, uy) || 1;
+      ux /= ul; uy /= ul;
+      let vx = ny * uz - nz * uy;
+      let vy = nz * ux - nx * uz;
+      let vz = nx * uy - ny * ux;
+
+      // Hard constraint: the blossom axis must point toward the camera side and
+      // sit 30..60° off the view axis. Use the SIGNED angle to the view axis
+      // (not |dot|): a flower whose axis points away (dot < 0) gets swung all the
+      // way round to the camera side, so we always see the open face, never the
+      // back of the blossom.
+      //
+      // Rotating around k = n x VAX by +a moves n along the great circle toward
+      // V (angle decreases); rotating by -a moves it away (angle increases).
+      {
+        const signedDot = nx * VAX.x + ny * VAX.y + nz * VAX.z;
+        const currentAngle = Math.acos(Math.max(-1, Math.min(1, signedDot)));
+        let needAngle = 0;
+        let dirSign = 1;
+        if (currentAngle < MIN_FACE_ANGLE) {
+          needAngle = MIN_FACE_ANGLE - currentAngle + 0.02; // push away from V
+          dirSign = -1;
+        } else if (currentAngle > MAX_FACE_ANGLE) {
+          needAngle = currentAngle - MAX_FACE_ANGLE + 0.02; // pull toward V
+          dirSign = 1;
+        }
+        if (needAngle > 0) {
+          let kx = ny * VAX.z - nz * VAX.y;
+          let ky = nz * VAX.x - nx * VAX.z;
+          let kz = nx * VAX.y - ny * VAX.x;
+          let kl = Math.hypot(kx, ky, kz);
+          if (kl < 1e-6) {
+            // n parallel (or antiparallel) to view: pick any axis perpendicular to VAX
+            kx = VAX.z; ky = 0; kz = -VAX.x;
+            kl = Math.hypot(kx, ky, kz) || 1;
+          }
+          kx /= kl; ky /= kl; kz /= kl;
+          const B = { u: { x: ux, y: uy, z: uz }, v: { x: vx, y: vy, z: vz }, n: { x: nx, y: ny, z: nz } };
+          rotateBasis(B, kx, ky, kz, dirSign * needAngle);
+          ux = B.u.x; uy = B.u.y; uz = B.u.z;
+          vx = B.v.x; vy = B.v.y; vz = B.v.z;
+          nx = B.n.x; ny = B.n.y; nz = B.n.z;
+        }
+      }
+
+      // spin the mouth plane (U, V) around N
+      const cs = Math.cos(dEl.spin0), ss = Math.sin(dEl.spin0);
+      const ux2 = ux * cs + vx * ss, uy2 = uy * cs + vy * ss, uz2 = uz * cs + vz * ss;
+      const vx3 = -ux * ss + vx * cs, vy3 = -uy * ss + vy * cs, vz3 = -uz * ss + vz * cs;
+
+      project(px, py, pz, P0);
+      project(px + ux2 * RD, py + uy2 * RD, pz + uz2 * RD, P1);
+      project(px + vx3 * RD, py + vy3 * RD, pz + vz3 * RD, P2);
+      project(px + nx * RD, py + ny * RD, pz + nz * RD, P3);
+      project(px + nx * RD * 0.9, py + ny * RD * 0.9, pz + nz * RD * 0.9, PR);
+
+      const Ux = P1[0] - P0[0], Uy = P1[1] - P0[1];
+      const Vx = P2[0] - P0[0], Vy = P2[1] - P0[1];
+      const Nx = P3[0] - P0[0], Ny = P3[1] - P0[1];
+      const uxS = Ux / RD, uyS = Uy / RD;    // unit screen x of local frame, per world unit
+
+      dEl.el.setAttribute('opacity', String(FLOWER_OPACITY));
+
+      // view-space depth axis, for sorting elements within the flower
+      const vzx = -sinY, vzy = sinP * cosY, vzz = cosP * cosY;
+
+      const elemItems = [];
+      for (const part of dEl.parts) {
+        if (part.kind === 'disc') {
+          const r = part.radius;
+          const ox = P0[0] + (PR[0] - P0[0]) * part.along;
+          const oy = P0[1] + (PR[1] - P0[1]) * part.along;
+          part.el.setAttribute('transform',
+            `matrix(${(Ux * r).toFixed(2)} ${(Uy * r).toFixed(2)} ${(Vx * r).toFixed(2)} ${(Vy * r).toFixed(2)} ${ox.toFixed(1)} ${oy.toFixed(1)})`);
+          elemItems.push({ el: part.el, depth: P0[3] - 0.1 });
+        } else { // 'dir': az/fan/scale from an origin offset ox along the flower axis
+          const csA = Math.cos(part.az), snA = Math.sin(part.az);
+          const rx = Ux * csA + Vx * snA;
+          const ry = Uy * csA + Vy * snA;
+          const tx = -Ux * snA + Vx * csA;
+          const ty = -Uy * snA + Vy * csA;
+          const cf = Math.cos(part.fan), sf = Math.sin(part.fan);
+          const ax = (Nx * cf + rx * sf) * part.scale;
+          const ay = (Ny * cf + ry * sf) * part.scale;
+          const bx = tx * part.scale * (part.small ? 0.8 : 1);
+          const by = ty * part.scale * (part.small ? 0.8 : 1);
+          const ox = part.ox ? (P0[0] + Nx * part.ox) : P0[0];
+          const oy = part.ox ? (P0[1] + Ny * part.ox) : P0[1];
+          part.el.setAttribute('transform',
+            `matrix(${ax.toFixed(2)} ${ay.toFixed(2)} ${bx.toFixed(2)} ${by.toFixed(2)} ${ox.toFixed(1)} ${oy.toFixed(1)})`);
+
+          // world depth of the element's midpoint along the view axis
+          const rwx = ux2 * csA + vx3 * snA;
+          const rwy = uy2 * csA + vy3 * snA;
+          const rwz = uz2 * csA + vz3 * snA;
+          const dx = nx * cf + rwx * sf;
+          const dy = ny * cf + rwy * sf;
+          const dz = nz * cf + rwz * sf;
+          const depth = P0[3] + RD * (part.ox + part.scale * 0.5) * (vzx * dx + vzy * dy + vzz * dz);
+          elemItems.push({ el: part.el, depth });
+        }
+      }
+
+      // single layer inside the flower: far elements first, then the calyx and
+      // disc stay at the bottom so petals cover the throat.
+      elemItems.sort((x, y) => x.depth - y.depth);
+      let pChanged = dEl.pOrder.length !== elemItems.length;
+      if (!pChanged) {
+        for (let k = 0; k < elemItems.length; k++) {
+          if (dEl.pOrder[k] !== elemItems[k].el) { pChanged = true; break; }
+        }
+      }
+      if (pChanged) {
+        dEl.pOrder = elemItems.map(o => o.el);
+        const ordered = document.createDocumentFragment();
+        for (const o of elemItems) ordered.appendChild(o.el);
+        dEl.el.appendChild(ordered);
+      }
+      items.push({ i, z: P0[3] });
+    }
+
+    // painter's order: far first
+    items.sort((x, y) => x.z - y.z);
+    let changed = order.length !== N;
+    if (!changed) {
+      for (let k = 0; k < N; k++) if (order[k] !== items[k].i) { changed = true; break; }
+    }
+    if (changed) {
+      order = items.map(o => o.i);
+      const frag = document.createDocumentFragment();
+      for (const o of items) frag.appendChild(flowers[o.i].el);
+      flowersLayer.appendChild(frag);
+    }
+  }
+
+  /* ---------- pointer parallax + slow sway ---------- */
+  const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
+  addEventListener('pointermove', function (e) {
+    pointer.tx = Math.max(-1, Math.min(1, (e.clientX / innerWidth) * 2 - 1));
+    pointer.ty = Math.max(-1, Math.min(1, (e.clientY / innerHeight) * 2 - 1));
+  }, { passive: true });
+
+  const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+  let raf = 0, t0 = 0;
+
+  function frame(t) {
+    if (!t0) t0 = t;
+    const time = (t - t0) / 1000;
+    pointer.x += (pointer.tx - pointer.x) * 0.055;
+    pointer.y += (pointer.ty - pointer.y) * 0.055;
+    const yaw = BASE_YAW + 0.07 * Math.sin(time * TAU / (17 / 0.75)) + pointer.x * 0.07;
+    const pitch = BASE_PITCH + 0.018 * Math.sin(time * TAU / (11 / 0.75) + 1.1) + pointer.y * 0.025;
+    render(time / PERIOD, yaw, pitch, time);
+    raf = requestAnimationFrame(frame);
+  }
+
+  function start() {
+    if (raf) cancelAnimationFrame(raf);
+    raf = 0; t0 = 0;
+    if (reduce.matches) {
+      render(0.62, BASE_YAW + 0.05, BASE_PITCH, 0);
+      return;
+    }
+    raf = requestAnimationFrame(frame);
+  }
+
+  start();
+  reduce.addEventListener('change', start);
+})();
+</script>
+</body>
+</html>
