@@ -7,6 +7,7 @@ export interface LogoItem {
 
 export const githubRow: LogoItem[] = [
   { alt: 'GitHub', src: '/logos/github.svg', href: 'https://github.com/aleksey-45', label: '@aleksey-45' },
+  { alt: '知乎', src: '/logos/zhihu.svg', href: 'https://www.zhihu.com/people/a-lie-ke-xie-da-45', label: '@RoFtaCD' },
 ];
 
 export const stackGroups: LogoItem[][] = [
