@@ -34,9 +34,6 @@ export function Header({ theme, onToggleTheme }: HeaderProps) {
           <a href={site.github} target="_blank" rel="noreferrer">
             GITHUB
           </a>
-          <a href={site.zhihu} target="_blank" rel="noreferrer">
-            知乎
-          </a>
           <label className="theme-slider" aria-label="切换日间/夜间主题">
             <input
               type="checkbox"
