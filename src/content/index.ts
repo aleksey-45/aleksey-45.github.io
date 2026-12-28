@@ -5,6 +5,7 @@ export interface Post {
   date: string;
   tags: string[];
   body: string;
+  minutes: number;
 }
 
 const modules = import.meta.glob('./posts/*.md', {
@@ -12,6 +13,12 @@ const modules = import.meta.glob('./posts/*.md', {
   query: '?raw',
   import: 'default',
 }) as Record<string, string>;
+
+function readingMinutes(body: string): number {
+  const cjk = (body.match(/[\u3400-\u9fff]/g) ?? []).length;
+  const words = body.replace(/[\u3400-\u9fff]/g, ' ').match(/[A-Za-z0-9]+/g)?.length ?? 0;
+  return Math.max(1, Math.round(cjk / 300 + words / 200));
+}
 
 function parseFrontmatter(raw: string): { data: Record<string, string | string[]>; body: string } {
   const match = /^---\r?\n([\s\S]*?)\r?\n---\r?\n?([\s\S]*)$/.exec(raw);
@@ -52,6 +59,7 @@ export const posts: Post[] = Object.entries(modules)
       date: typeof data.date === 'string' ? data.date : '',
       tags: Array.isArray(rawTags) ? rawTags : rawTags ? [rawTags] : [],
       body,
+      minutes: readingMinutes(body),
     };
   })
   .sort((a, b) => (a.date < b.date ? 1 : -1));

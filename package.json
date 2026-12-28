@@ -10,6 +10,7 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "highlight.js": "^11.13.0",
     "katex": "^0.18.11",
     "marked": "^15.0.12",
     "marked-katex-extension": "^5.1.13",

@@ -1,8 +1,37 @@
+import { useLayoutEffect } from 'react';
 import { Link } from 'react-router-dom';
+import LogoRow from '../components/LogoRow';
+import Typewriter from '../components/Typewriter';
 import WreathScene from '../components/WreathScene';
+import { aiRow, githubRow, schoolGroups, stackGroups } from '../data/about';
 import { projects } from '../data/projects';
 
 export default function Home() {
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    root.classList.add('hero-reveal');
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    const sections = Array.from(document.querySelectorAll<HTMLElement>('.reveal-section'));
+    if (reduce) {
+      sections.forEach((s) => s.classList.add('is-revealed'));
+      return () => root.classList.remove('hero-reveal');
+    }
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (!entry.isIntersecting) continue;
+          entry.target.classList.add('is-revealed');
+          observer.unobserve(entry.target);
+        }
+      },
+      { rootMargin: '0px 0px -12% 0px', threshold: 0.08 },
+    );
+    sections.forEach((s) => observer.observe(s));
+    return () => {
+      observer.disconnect();
+      root.classList.remove('hero-reveal');
+    };
+  }, []);
   return (
     <main id="top">
       <section className="hero" aria-label="RoFtaCD">
@@ -13,82 +42,65 @@ export default function Home() {
             进入博客<span className="arrow" aria-hidden="true">→</span>
           </Link>
         </div>
+        <div className="wrap hero__footer">
+          <Typewriter text="讵教晨光夕昏。" />
+        </div>
       </section>
 
-      <section className="section" id="projects">
+      <section className="section reveal-section" id="projects">
         <div className="wrap">
           <div className="section__head">
-            <div>
-              <p className="eyebrow">PROJECTS</p>
-              <h2>做过的东西</h2>
-            </div>
-            <span className="section__count">
-              {String(projects.length).padStart(2, '0')} ENTRIES
-            </span>
+            <h2 className="section__title">PROJECTS</h2>
           </div>
 
           <ol className="rows">
             {projects.map((p) => (
-              <li className="row" key={p.no}>
-                <div className="row__inner">
+              <li className="row reveal-item" key={p.no}>
+                <a
+                  className="row__inner link row__inner--project"
+                  href={p.href}
+                  target="_blank"
+                  rel="noreferrer"
+                >
                   <span className="row__no">NO. {p.no}</span>
                   <span>
                     <h3 className="row__title">{p.title}</h3>
                     <p className="row__desc">{p.desc}</p>
                   </span>
-                  <span className="row__meta">
-                    <span className="tag">{p.tag}</span>
-                    <span>{p.year}</span>
+                  <span className="row__logo">
+                    <img src={p.logo} alt={p.title} loading="lazy" />
                   </span>
-                </div>
+                </a>
               </li>
             ))}
           </ol>
         </div>
       </section>
 
-      <section className="section about" id="about">
+      <section className="section about reveal-section" id="about">
         <div className="wrap">
+          <div className="section__head">
+            <h2 className="section__title">ABOUT</h2>
+          </div>
           <div className="about__grid">
             <div>
-              <p className="eyebrow" style={{ marginBottom: 18 }}>
-                ABOUT
-              </p>
               <p>
-                <strong>我是 RoFtaCD。</strong>
-                写代码，也写东西。平时折腾系统与工具、游戏、量化实验，以及一些说不清为什么但就是想做出来的小项目。
+                <strong>RoFtaCD / 罗甫文</strong>
               </p>
-              <p>
-                这个主页只有黑白灰。顶上的山樱花环由 64 朵五瓣花组成，沿一条横向的立体 8
-                字轨道运行，每一朵都转回镜头一侧，只靠透明度分层。点进去是博客，文章也按同一套规则排。
-              </p>
+              <ul className="about__roles">
+                <li>程序员</li>
+                <li>现代诗诗人</li>
+                <li>乐队贝斯手</li>
+                <li>华中科技大学大一学生</li>
+                <li>冰岩作坊成员</li>
+              </ul>
             </div>
-            <dl className="about__facts">
-              <div>
-                <dt>NAME</dt>
-                <dd>RoFtaCD</dd>
-              </div>
-              <div>
-                <dt>GITHUB</dt>
-                <dd>aleksey-45</dd>
-              </div>
-              <div>
-                <dt>STACK</dt>
-                <dd>C++ · Rust · Go</dd>
-              </div>
-              <div>
-                <dt>ALSO</dt>
-                <dd>Python · React</dd>
-              </div>
-              <div>
-                <dt>PLAY</dt>
-                <dd>Godot</dd>
-              </div>
-              <div>
-                <dt>PALETTE</dt>
-                <dd>Black · White · Gray</dd>
-              </div>
-            </dl>
+            <div className="about__logos">
+              <LogoRow groups={[githubRow]} />
+              <LogoRow groups={stackGroups} />
+              <LogoRow groups={[aiRow]} />
+              <LogoRow groups={schoolGroups} />
+            </div>
           </div>
         </div>
       </section>

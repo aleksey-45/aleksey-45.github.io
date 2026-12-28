@@ -9,58 +9,76 @@ interface BlogProps {
 export default function Blog({ tag, onTagChange }: BlogProps) {
   const visible = tag ? posts.filter((p) => p.tags.includes(tag)) : posts;
   return (
-    <main className="wrap blog">
-      <div className="blog__head">
-        <p className="eyebrow">BLOG</p>
+    <main className="wrap blog blog-page">
+      <header className="blog__head">
         <h1>文章</h1>
-        <p className="blog__lede">
-          关于黑白灰、几何与程序的笔记。每一篇是一幅编号构图，按时间倒序排列。
-        </p>
-      </div>
+      </header>
 
-      <ul className="filters" aria-label="按标签筛选">
-        <li>
-          <button type="button" aria-pressed={!tag} onClick={() => onTagChange('')}>
-            ALL / {String(posts.length).padStart(2, '0')}
-          </button>
-        </li>
-        {allTags.map((t) => (
-          <li key={t}>
-            <button type="button" aria-pressed={tag === t} onClick={() => onTagChange(t)}>
-              {t}
+      <nav className="blog__filters" aria-label="按标签筛选">
+        <ul className="filters">
+          <li>
+            <button
+              type="button"
+              className="filter-chip"
+              aria-pressed={!tag}
+              onClick={() => onTagChange('')}
+            >
+              全部
+              <span className="filter-chip__count">{posts.length}</span>
             </button>
           </li>
-        ))}
-      </ul>
+          {allTags.map((t) => (
+            <li key={t}>
+              <button
+                type="button"
+                className="filter-chip"
+                aria-pressed={tag === t}
+                onClick={() => onTagChange(t)}
+              >
+                {t}
+              </button>
+            </li>
+          ))}
+        </ul>
+      </nav>
 
-      <ol className="rows posts">
-        {visible.map((p, idx) => (
-          <li className="row" key={p.slug}>
-            <Link className="row__inner link" to={`/blog/${p.slug}`}>
-              <span className="row__no">
-                NO. {String(visible.length - idx).padStart(3, '0')}
-              </span>
-              <span>
-                <h3 className="row__title">{p.title}</h3>
-                <p className="row__desc">{p.description}</p>
-              </span>
-              <span className="row__meta">
-                <span className="tag">{p.tags[0]}</span>
-                <time dateTime={p.date}>{formatDate(p.date)}</time>
-              </span>
+      <ol className="entries" key={tag || 'all'}>
+        {visible.map((p) => (
+          <li key={p.slug} className="entry-reveal">
+            <Link className="entry" to={`/blog/${p.slug}`}>
+              <h2>{p.title}</h2>
+              <p>{p.description}</p>
             </Link>
+            <dl className="meta-list entry__meta">
+              <div>
+                <dd>
+                  <time dateTime={p.date}>{formatDate(p.date)}</time>
+                </dd>
+              </div>
+              <div>
+                <dd className="meta-tags">
+                  {p.tags.map((t) => (
+                    <button
+                      type="button"
+                      key={t}
+                      className="tag"
+                      onClick={() => onTagChange(t)}
+                    >
+                      {t}
+                    </button>
+                  ))}
+                </dd>
+              </div>
+              <div>
+                <dd>{p.minutes} 分钟</dd>
+              </div>
+            </dl>
           </li>
         ))}
         {visible.length === 0 && (
-          <li className="row">
-            <div className="row__inner disabled">
-              <span className="row__no">—</span>
-              <span>
-                <h3 className="row__title">暂无文章</h3>
-                <p className="row__desc">这个标签下还没有内容。</p>
-              </span>
-              <span />
-            </div>
+          <li className="entries__empty entry-reveal">
+            <h2>暂无文章</h2>
+            <p>这个标签下还没有内容。</p>
           </li>
         )}
       </ol>

@@ -2,6 +2,21 @@ import { useEffect, useRef } from 'react';
 
 const NS = 'http://www.w3.org/2000/svg';
 
+const RANDOM_SEED = 'RoFtaCD';
+
+function hashSeed(str: string): number {
+  let h = 1779033703 ^ str.length;
+  for (let i = 0; i < str.length; i++) {
+    h = Math.imul(h ^ str.charCodeAt(i), 3432918353);
+    h = (h << 13) | (h >>> 19);
+  }
+  h = Math.imul(h ^ (h >>> 16), 2246822507);
+  h = Math.imul(h ^ (h >>> 13), 3266489909);
+  return (h ^ (h >>> 16)) >>> 0;
+}
+
+const SEED = hashSeed(RANDOM_SEED);
+
 function mulberry32(a: number): () => number {
   return function () {
     a |= 0;
@@ -50,17 +65,21 @@ type Vec3 = { x: number; y: number; z: number };
 interface DirPart {
   el: SVGElement;
   kind: 'dir';
-  az: number;
-  fan: number;
+  cosAz: number;
+  sinAz: number;
+  cosFan: number;
+  sinFan: number;
   scale: number;
   ox: number;
-  small?: boolean;
+  small: boolean;
+  depth: number;
 }
 interface DiscPart {
   el: SVGElement;
   kind: 'disc';
   along: number;
   radius: number;
+  depth: number;
 }
 type Part = DirPart | DiscPart;
 
@@ -68,12 +87,17 @@ interface FlowerState {
   el: SVGGElement;
   parts: Part[];
   pOrder: Element[];
+  elemOrder: number[];
   axisX: number;
   axisY: number;
   axisZ: number;
   sway: number;
   swayPhase: number;
   spin0: number;
+  faceFrom: number;
+  faceTo: number;
+  faceNext: number;
+  faceRng: () => number;
 }
 
 interface WreathSceneProps {
@@ -95,12 +119,12 @@ export default function WreathScene({ className = '' }: WreathSceneProps) {
     const BASE_YAW = 0.34, BASE_PITCH = 0.18;
     const FLOWER_OPACITY = 0.95;
 
-    svg.innerHTML = `<rect width="${VBW}" height="${VBH}" fill="#000"/><g class="flowers"></g>`;
+    svg.innerHTML = `<rect width="${VBW}" height="${VBH}" fill="var(--bg)"/><g class="flowers"></g>`;
     const flowersLayer = svg.querySelector('.flowers') as SVGGElement;
 
     const flowers: FlowerState[] = [];
     for (let i = 0; i < N; i++) {
-      const rng = mulberry32(0x9e3779b9 ^ Math.imul(i + 1, 0x85ebca6b));
+      const rng = mulberry32(SEED ^ Math.imul(i + 1, 0x85ebca6b));
       const g = document.createElementNS(NS, 'g') as SVGGElement;
       g.setAttribute('class', 'flower');
       const parts: Part[] = [];
@@ -108,71 +132,97 @@ export default function WreathScene({ className = '' }: WreathSceneProps) {
       function addPoly(
         cls: string,
         points: string,
-        params: Omit<DirPart, 'el' | 'kind'>
+        az: number,
+        fan: number,
+        scale: number,
+        ox: number,
+        small = false
       ): SVGElement {
         const el = document.createElementNS(NS, 'polygon') as SVGPolygonElement;
         el.setAttribute('class', cls);
         el.setAttribute('points', points);
         g.appendChild(el);
-        parts.push({ el, kind: 'dir', ...params });
+        parts.push({
+          el,
+          kind: 'dir',
+          cosAz: Math.cos(az),
+          sinAz: Math.sin(az),
+          cosFan: Math.cos(fan),
+          sinFan: Math.sin(fan),
+          scale,
+          ox,
+          small,
+          depth: 0,
+        });
         return el;
       }
-      function addCircle(cls: string, params: Omit<DiscPart, 'el' | 'kind'>): SVGElement {
+      function addCircle(cls: string, params: Omit<DiscPart, 'el' | 'kind' | 'depth'>): SVGElement {
         const el = document.createElementNS(NS, 'circle') as SVGCircleElement;
         el.setAttribute('class', cls);
         el.setAttribute('r', '1');
         g.appendChild(el);
-        parts.push({ el, kind: 'disc', ...params });
+        parts.push({ el, kind: 'disc', ...params, depth: 0 });
         return el;
       }
 
-      addPoly('calyx', CALYX_PTS, { az: 0, fan: Math.PI, scale: 0.42, ox: 0 });
+      addPoly('calyx', CALYX_PTS, 0, Math.PI, 0.42, 0);
       addCircle('disc', { along: 0.22, radius: 0.16 });
 
       for (let k = 0; k < 5; k++) {
-        addPoly('sepal', SEPAL_PTS, {
-          az: ((k * 72 + 36 + (rng() - 0.5) * 10) * Math.PI) / 180,
-          fan: 1.85 + (rng() - 0.5) * 0.2,
-          scale: 0.34 + rng() * 0.05,
-          ox: 0.1,
-        });
+        addPoly(
+          'sepal',
+          SEPAL_PTS,
+          ((k * 72 + 36 + (rng() - 0.5) * 10) * Math.PI) / 180,
+          1.85 + (rng() - 0.5) * 0.2,
+          0.34 + rng() * 0.05,
+          0.1
+        );
       }
       const petal0 = rng() * TAU;
       for (let k = 0; k < 5; k++) {
-        addPoly(k % 2 ? 'petal hi' : 'petal', PETAL_PTS, {
-          az: petal0 + (k * TAU) / 5 + (rng() - 0.5) * 0.1,
-          fan: 1.2 + (rng() - 0.5) * 0.1,
-          scale: 0.88 + rng() * 0.08,
-          ox: 0.28,
-        });
+        addPoly(
+          k % 2 ? 'petal hi' : 'petal',
+          PETAL_PTS,
+          petal0 + (k * TAU) / 5 + (rng() - 0.5) * 0.1,
+          1.2 + (rng() - 0.5) * 0.1,
+          0.88 + rng() * 0.08,
+          0.28
+        );
       }
       for (let k = 0; k < 8; k++) {
         const az = ((k * 45 + (rng() - 0.5) * 22) * Math.PI) / 180;
         const fan = 0.3 + rng() * 0.42;
         const len = 0.52 + rng() * 0.26;
-        addPoly('filament', FILAMENT_PTS, { az, fan, scale: len, ox: 0.2 });
-        addPoly('anther', ANTHER_PTS, { az, fan, scale: len, ox: 0.2 });
+        addPoly('filament', FILAMENT_PTS, az, fan, len, 0.2);
+        addPoly('anther', ANTHER_PTS, az, fan, len, 0.2);
       }
       {
         const az = rng() * TAU;
         const fan = 0.14 + rng() * 0.12;
         const len = 0.74 + rng() * 0.12;
-        addPoly('filament', FILAMENT_PTS, { az, fan, scale: len, ox: 0.2 });
-        addPoly('anther', ANTHER_PTS, { az, fan, scale: len, ox: 0.2, small: true });
+        addPoly('filament', FILAMENT_PTS, az, fan, len, 0.2);
+        addPoly('anther', ANTHER_PTS, az, fan, len, 0.2, true);
       }
 
       g.setAttribute('opacity', '0');
       flowersLayer.appendChild(g);
+      const theta = rng() * TAU;
+      const phi = 0.55 + rng() * 0.9;
       flowers.push({
         el: g,
         parts,
         pOrder: [],
-        axisX: (rng() - 0.5) * 0.45,
-        axisY: 0.78 + rng() * 0.2,
-        axisZ: 0.55 + rng() * 0.2,
+        elemOrder: parts.map((_, k) => k),
+        axisX: Math.sin(phi) * Math.cos(theta) * 0.95,
+        axisY: Math.cos(phi) * 0.95,
+        axisZ: Math.sin(phi) * Math.sin(theta) * 0.95,
         sway: 0.04 + rng() * 0.05,
         swayPhase: rng() * TAU,
         spin0: rng() * TAU,
+        faceFrom: (25 + rng() * 20) * Math.PI / 180,
+        faceTo: (25 + rng() * 20) * Math.PI / 180,
+        faceNext: PERIOD / 2,
+        faceRng: mulberry32(SEED ^ Math.imul(i + 1, 0x51ed270b)),
       });
     }
 
@@ -195,10 +245,12 @@ export default function WreathScene({ className = '' }: WreathSceneProps) {
 
     const P0 = new Float64Array(4), P1 = new Float64Array(4), P2 = new Float64Array(4), P3 = new Float64Array(4);
     const PR = new Float64Array(4);
+    const items: { i: number; z: number }[] = Array.from({ length: N }, (_, i) => ({ i, z: 0 }));
     let order: number[] = [];
+    let opacityApplied = false;
 
-    const MIN_FACE_ANGLE = (30 * Math.PI) / 180;
-    const MAX_FACE_ANGLE = (60 * Math.PI) / 180;
+    const MIN_FACE_ANGLE = (25 * Math.PI) / 180;
+    const MAX_FACE_ANGLE = (45 * Math.PI) / 180;
     const VAX: Vec3 = { x: 0, y: 0, z: 0 };
     function updateViewAxis() {
       VAX.x = -sinY;
@@ -230,9 +282,15 @@ export default function WreathScene({ className = '' }: WreathSceneProps) {
       setView(yaw, pitch);
       updateViewAxis();
 
-      const items: { i: number; z: number }[] = [];
+      const vzx = -sinY, vzy = sinP * cosY, vzz = cosP * cosY;
+      if (!opacityApplied) {
+        for (let i = 0; i < N; i++) {
+          flowers[i].el.setAttribute('opacity', String(FLOWER_OPACITY));
+        }
+        opacityApplied = true;
+      }
       for (let i = 0; i < N; i++) {
-        const ui = (((phase + i / N) % 1) + 1) % 1;
+        const ui = (phase + i / N) % 1;
         const u = uAtProgress(ui);
         const th = u * TAU;
         const c = Math.cos(th), s = Math.sin(th);
@@ -254,15 +312,24 @@ export default function WreathScene({ className = '' }: WreathSceneProps) {
         let vz = nx * uy - ny * ux;
 
         {
+          if (time >= dEl.faceNext) {
+            dEl.faceFrom = dEl.faceTo;
+            dEl.faceTo = (25 + dEl.faceRng() * 20) * Math.PI / 180;
+            dEl.faceNext = time + PERIOD / 2;
+          }
+          const f = Math.max(0, Math.min(1, (time - (dEl.faceNext - PERIOD / 2)) / (PERIOD / 2)));
+          const ease = f * f * (3 - 2 * f);
+          const faceNow = dEl.faceFrom + (dEl.faceTo - dEl.faceFrom) * ease;
           const signedDot = nx * VAX.x + ny * VAX.y + nz * VAX.z;
           const currentAngle = Math.acos(Math.max(-1, Math.min(1, signedDot)));
+          const targetAngle = Math.max(MIN_FACE_ANGLE, Math.min(MAX_FACE_ANGLE, faceNow));
           let needAngle = 0;
           let dirSign = 1;
-          if (currentAngle < MIN_FACE_ANGLE) {
-            needAngle = MIN_FACE_ANGLE - currentAngle + 0.02;
+          if (currentAngle < targetAngle) {
+            needAngle = targetAngle - currentAngle;
             dirSign = -1;
-          } else if (currentAngle > MAX_FACE_ANGLE) {
-            needAngle = currentAngle - MAX_FACE_ANGLE + 0.02;
+          } else if (currentAngle > targetAngle) {
+            needAngle = currentAngle - targetAngle;
             dirSign = 1;
           }
           if (needAngle > 0) {
@@ -283,7 +350,8 @@ export default function WreathScene({ className = '' }: WreathSceneProps) {
           }
         }
 
-        const cs = Math.cos(dEl.spin0), ss = Math.sin(dEl.spin0);
+        const spin = dEl.spin0 + 0.18 * Math.sin(time * 0.23 + dEl.swayPhase);
+        const cs = Math.cos(spin), ss = Math.sin(spin);
         const ux2 = ux * cs + vx * ss, uy2 = uy * cs + vy * ss, uz2 = uz * cs + vz * ss;
         const vx3 = -ux * ss + vx * cs, vy3 = -uy * ss + vy * cs, vz3 = -uz * ss + vz * cs;
 
@@ -297,11 +365,10 @@ export default function WreathScene({ className = '' }: WreathSceneProps) {
         const Vx = P2[0] - P0[0], Vy = P2[1] - P0[1];
         const Nx = P3[0] - P0[0], Ny = P3[1] - P0[1];
 
-        dEl.el.setAttribute('opacity', String(FLOWER_OPACITY));
-
-        const vzx = -sinY, vzy = sinP * cosY, vzz = cosP * cosY;
-        const elemItems: { el: SVGElement; depth: number }[] = [];
-        for (const part of dEl.parts) {
+        const elemOrder = dEl.elemOrder;
+        const parts = dEl.parts;
+        for (let pi = 0; pi < parts.length; pi++) {
+          const part = parts[pi];
           if (part.kind === 'disc') {
             const r = part.radius;
             const ox = P0[0] + (PR[0] - P0[0]) * part.along;
@@ -310,14 +377,14 @@ export default function WreathScene({ className = '' }: WreathSceneProps) {
               'transform',
               `matrix(${(Ux * r).toFixed(2)} ${(Uy * r).toFixed(2)} ${(Vx * r).toFixed(2)} ${(Vy * r).toFixed(2)} ${ox.toFixed(1)} ${oy.toFixed(1)})`
             );
-            elemItems.push({ el: part.el, depth: P0[3] - 0.1 });
+            part.depth = P0[3] - 0.1;
           } else {
-            const csA = Math.cos(part.az), snA = Math.sin(part.az);
+            const csA = part.cosAz, snA = part.sinAz;
             const rx = Ux * csA + Vx * snA;
             const ry = Uy * csA + Vy * snA;
             const tx = -Ux * snA + Vx * csA;
             const ty = -Uy * snA + Vy * csA;
-            const cf = Math.cos(part.fan), sf = Math.sin(part.fan);
+            const cf = part.cosFan, sf = part.sinFan;
             const ax = (Nx * cf + rx * sf) * part.scale;
             const ay = (Ny * cf + ry * sf) * part.scale;
             const bx = tx * part.scale * (part.small ? 0.8 : 1);
@@ -335,24 +402,26 @@ export default function WreathScene({ className = '' }: WreathSceneProps) {
             const dy = ny * cf + rwy * sf;
             const dz = nz * cf + rwz * sf;
             const depth = P0[3] + RD * (part.ox + part.scale * 0.5) * (vzx * dx + vzy * dy + vzz * dz);
-            elemItems.push({ el: part.el, depth });
+            part.depth = depth;
           }
         }
 
-        elemItems.sort((x, y) => x.depth - y.depth);
-        let pChanged = dEl.pOrder.length !== elemItems.length;
+        // Sort part indices by depth without allocating per frame.
+        elemOrder.sort((a, b) => parts[a].depth - parts[b].depth);
+        let pChanged = dEl.pOrder.length !== parts.length;
         if (!pChanged) {
-          for (let k = 0; k < elemItems.length; k++) {
-            if (dEl.pOrder[k] !== elemItems[k].el) { pChanged = true; break; }
+          for (let k = 0; k < parts.length; k++) {
+            if (dEl.pOrder[k] !== parts[elemOrder[k]].el) { pChanged = true; break; }
           }
         }
         if (pChanged) {
-          dEl.pOrder = elemItems.map((o) => o.el);
+          dEl.pOrder = elemOrder.map((k) => parts[k].el);
           const ordered = document.createDocumentFragment();
-          for (const o of elemItems) ordered.appendChild(o.el);
+          for (let k = 0; k < parts.length; k++) ordered.appendChild(parts[elemOrder[k]].el);
           dEl.el.appendChild(ordered);
         }
-        items.push({ i, z: P0[3] });
+        items[i].i = i;
+        items[i].z = P0[3];
       }
 
       items.sort((x, y) => x.z - y.z);

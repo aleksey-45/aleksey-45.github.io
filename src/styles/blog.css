@@ -1,0 +1,189 @@
+/* ---------- blog list ---------- */
+.blog {
+  padding-top: calc(64px + clamp(40px, 6vw, 72px));
+  padding-bottom: clamp(64px, 9vw, 112px);
+}
+.blog__head {
+  padding-bottom: 18px;
+  border-bottom: 1px solid var(--line);
+}
+.blog__head h1 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: var(--fs-6);
+  font-weight: 500;
+  line-height: 1.2;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 18px 0 0;
+  padding: 0 0 20px;
+  list-style: none;
+  border-bottom: 1px solid var(--line);
+}
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 6px 14px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ink);
+  font-family: var(--font-mono);
+  font-size: var(--fs-1);
+  font-weight: 700;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  transition: color 0.2s var(--ease), border-color 0.2s var(--ease),
+    background-color 0.2s var(--ease);
+}
+.filter-chip:hover {
+  color: var(--ink);
+  border-color: var(--line-strong);
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+.filter-chip[aria-pressed="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--surface);
+}
+.filter-chip__count {
+  font-size: var(--fs-1);
+  line-height: 1;
+  color: var(--faint);
+}
+.filter-chip[aria-pressed="true"] .filter-chip__count {
+  color: inherit;
+  opacity: 1;
+}
+:root[data-theme="light"] .filter-chip[aria-pressed="true"] .filter-chip__count {
+  color: inherit;
+  opacity: 1;
+}
+
+.entries {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.entries > li {
+  position: relative;
+  padding: 28px 0;
+  border-bottom: 1px solid var(--line);
+  transition: background-color 0.3s var(--ease);
+}
+.entries > li::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: var(--ink);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 0.4s var(--ease);
+}
+.entries > li:hover { background: color-mix(in srgb, var(--ink) 4%, transparent); }
+.entries > li:hover::before { transform: scaleX(1); }
+.entry {
+  position: relative;
+  display: block;
+  padding-right: 34px;
+  text-decoration: none;
+  transition: transform 0.3s var(--ease);
+}
+.entry::after {
+  content: "→";
+  position: absolute;
+  top: 0;
+  right: 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-4);
+  line-height: 1.4;
+  color: var(--ink);
+  opacity: 0;
+  transform: translateX(-8px);
+  transition: opacity 0.25s var(--ease), transform 0.3s var(--ease);
+}
+.entries > li:hover .entry { transform: translateX(5px); }
+.entries > li:hover .entry::after { opacity: 1; transform: translateX(0); }
+.entry h2 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: var(--fs-4);
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: 0.01em;
+  transition: color 0.2s var(--ease);
+}
+.entry p {
+  margin: 10px 0 0;
+  max-width: 62ch;
+  color: var(--dim);
+  font-size: var(--fs-2);
+  line-height: 1.85;
+  transition: color 0.25s var(--ease);
+}
+.entries > li:hover .entry p { color: var(--ink); }
+.entry:hover h2 { color: var(--ink); }
+.meta-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 26px;
+  margin: 16px 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-1);
+}
+.meta-list > div {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.meta-list dt {
+  color: var(--faint);
+  letter-spacing: 0.12em;
+}
+.meta-list dd {
+  margin: 0;
+  color: var(--dim);
+  letter-spacing: 0.02em;
+}
+.meta-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+.meta-tags .tag {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  color: var(--ink);
+  text-decoration: none;
+  cursor: pointer;
+}
+.meta-tags .tag:hover { text-decoration: underline; }
+.entry__meta {
+  margin: 14px 0 0;
+  transition: transform 0.3s var(--ease);
+}
+.entries > li:hover .entry__meta { transform: translateX(5px); }
+.entries__empty { opacity: 0.65; }
+.entries__empty h2 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: var(--fs-4);
+  font-weight: 500;
+}
+.entries__empty p {
+  margin: 8px 0 0;
+  color: var(--dim);
+  font-size: var(--fs-2);
+}

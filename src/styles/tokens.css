@@ -1,0 +1,93 @@
+:root {
+  color-scheme: dark;
+  --bg: #121212;
+  --ink: #E2E2E2;
+  --dim: #D6D6D6;
+  --faint: #949494;
+  --line: rgba(255, 255, 255, 0.14);
+  --line-strong: rgba(255, 255, 255, 0.34);
+  --surface: #1A1A1A;
+
+  /* Allowed font families: serif + mono only. */
+  --font-serif: "IBM Plex Serif", "Noto Serif SC", Georgia, "Songti SC", serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* Fixed type scale — every font-size in this file uses these tokens. */
+  --fs-1: 0.75rem;   /* 12px: labels, metadata, mono UI */
+  --fs-2: 0.875rem;  /* 14px: secondary copy, captions, code */
+  --fs-3: 1rem;      /* 16px: body */
+  --fs-4: 1.25rem;   /* 20px: subheads, card titles */
+  --fs-5: 1.5rem;    /* 24px: article h2 */
+  --fs-6: 2rem;      /* 32px: page and section titles */
+  --fs-hero: clamp(3rem, 7.2vw, 6rem);
+
+  /* Syntax highlight palette (used only inside code blocks). */
+  --hl-keyword: #c792ea;
+  --hl-string: #a5d6a7;
+  --hl-number: #f2cc60;
+  --hl-title: #82aaff;
+  --hl-type: #7fdbca;
+  --hl-attr: #f2cc60;
+  --hl-comment: #8a8a8a;
+  --link: #6ea8fe;
+  --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--ink);
+  font-family: var(--font-serif);
+  font-size: var(--fs-3);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+a { color: inherit; }
+:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+#root {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  opacity: 1;
+  transition: opacity 0.22s ease;
+}
+#root > main {
+  flex: 1 0 auto;
+}
+.theme-swapping #root {
+  opacity: 0;
+}
+
+.wrap {
+  max-width: 1240px;
+  margin-inline: auto;
+  padding-inline: clamp(20px, 4vw, 56px);
+}
+.wrap.blog,
+.wrap.post-page {
+  max-width: 1040px;
+  padding-inline: clamp(20px, 4vw, 48px);
+}
+
+/* ---------- light theme ---------- */
+:root[data-theme="light"] {
+  --bg: #F3F3F3;
+  --ink: #0A0A0A;
+  --dim: #555555;
+  --faint: #808080;
+  --line: rgba(0, 0, 0, 0.14);
+  --line-strong: rgba(0, 0, 0, 0.34);
+  --surface: #E9E9E9;
+  --hl-keyword: #7c3aed;
+  --hl-string: #15803d;
+  --hl-number: #b45309;
+  --hl-title: #1d4ed8;
+  --hl-type: #0e7490;
+  --hl-attr: #b45309;
+  --hl-comment: #737373;
+  --link: #0969da;
+}
+:root[data-theme="light"] .row__no { color: var(--faint); }

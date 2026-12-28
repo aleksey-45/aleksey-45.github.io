@@ -1,0 +1,162 @@
+/* ---------- header ---------- */
+.site-header {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 30;
+  background: color-mix(in srgb, var(--bg) 78%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid var(--line);
+}
+.header__inner {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  height: 64px;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  text-decoration: none;
+  font-family: var(--font-mono);
+  font-size: var(--fs-2);
+  font-weight: 500;
+  letter-spacing: 0.12em;
+  white-space: nowrap;
+}
+.brand__mark {
+  width: 18px; height: 18px;
+  flex: none;
+  display: block;
+}
+.brand__outer { fill: var(--ink); }
+.brand__inner { fill: var(--bg); }
+:root[data-theme="light"] .brand__outer { fill: var(--bg); }
+:root[data-theme="light"] .brand__inner { fill: var(--ink); }
+.nav {
+  display: flex;
+  gap: clamp(18px, 2.6vw, 34px);
+  margin-left: auto;
+}
+.nav a {
+  font-family: var(--font-mono);
+  font-size: var(--fs-1);
+  letter-spacing: 0.14em;
+  text-decoration: none;
+  color: var(--dim);
+  padding: 6px 0;
+  border-bottom: 1px solid transparent;
+  transition: color 0.2s var(--ease), border-color 0.2s var(--ease);
+}
+.nav a:hover,
+.nav a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--line-strong); }
+
+/* ---------- footer ---------- */
+.site-footer {
+  border-top: 1px solid var(--line);
+  background: var(--surface);
+}
+.footer__inner {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+  padding-block: 26px;
+  font-family: var(--font-mono);
+  font-size: var(--fs-1);
+  letter-spacing: 0.14em;
+  color: var(--faint);
+}
+.footer__links {
+  display: flex;
+  gap: 22px;
+}
+.footer__links a {
+  text-decoration: none;
+  padding-bottom: 2px;
+  border-bottom: 1px solid transparent;
+  transition: color 0.2s var(--ease), border-color 0.2s var(--ease);
+}
+.footer__links a:hover { color: var(--ink); border-bottom-color: var(--line-strong); }
+
+/* ---------- theme toggle ---------- */
+.theme-slider {
+  position: relative;
+  display: inline-block;
+  width: calc(3.4em + 8px + 32px);
+  height: 28px;
+  padding: 6px 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-1);
+  letter-spacing: 0.14em;
+  color: var(--dim);
+  cursor: pointer;
+  user-select: none;
+}
+.theme-slider:hover { color: var(--ink); }
+.theme-slider__label {
+  position: absolute;
+  top: 50%;
+  white-space: nowrap;
+  pointer-events: none;
+  transition: opacity 0.22s var(--ease), transform 0.22s var(--ease);
+}
+.theme-slider__label--day {
+  left: 0;
+  opacity: 1;
+  transform: translateY(-50%);
+  transition-delay: 0.16s, 0.16s;
+}
+.theme-slider__label--night {
+  right: 0;
+  opacity: 0;
+  transform: translate(4px, -50%);
+}
+.theme-slider__input:checked ~ .theme-slider__label--day {
+  opacity: 0;
+  transform: translate(-4px, -50%);
+  transition-delay: 0s, 0s;
+}
+.theme-slider__input:checked ~ .theme-slider__label--night {
+  opacity: 1;
+  transform: translate(0, -50%);
+  transition-delay: 0.16s, 0.16s;
+}
+.theme-slider__input {
+  position: absolute;
+  opacity: 0;
+  width: 1px; height: 1px;
+  margin: 0;
+  pointer-events: none;
+}
+.theme-slider__track {
+  position: absolute;
+  top: 50%;
+  left: calc(3.4em + 8px);
+  width: 32px; height: 16px;
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  background: transparent;
+  transform: translateY(-50%);
+  transition: left 0.3s var(--ease), border-color 0.2s var(--ease);
+}
+.theme-slider__input:checked ~ .theme-slider__track {
+  left: 0;
+}
+.theme-slider__thumb {
+  position: absolute;
+  top: 2px; left: 2px;
+  width: 10px; height: 10px;
+  border-radius: 50%;
+  background: var(--dim);
+  transition: transform 0.3s var(--ease), background 0.2s var(--ease);
+}
+.theme-slider__input:checked ~ .theme-slider__track .theme-slider__thumb {
+  transform: translateX(16px);
+  background: var(--ink);
+}
+.theme-slider__input:focus-visible ~ .theme-slider__track {
+  outline: 2px solid var(--ink);
+  outline-offset: 3px;
+}

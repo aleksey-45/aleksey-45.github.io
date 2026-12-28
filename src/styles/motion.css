@@ -1,0 +1,75 @@
+/* ---------- motion: blog / post ---------- */
+@keyframes entry-rise {
+  from { opacity: 0; transform: translateY(18px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+.blog-page .blog__head,
+.blog-page .blog__filters {
+  animation: entry-rise 0.5s var(--ease) both;
+}
+.blog-page .blog__filters { animation-delay: 0.08s; }
+
+.blog-page .entry-reveal {
+  animation: entry-rise 0.55s var(--ease) both;
+}
+.blog-page .entry-reveal:nth-child(1) { animation-delay: 0.12s; }
+.blog-page .entry-reveal:nth-child(2) { animation-delay: 0.18s; }
+.blog-page .entry-reveal:nth-child(3) { animation-delay: 0.24s; }
+.blog-page .entry-reveal:nth-child(4) { animation-delay: 0.3s; }
+.blog-page .entry-reveal:nth-child(5) { animation-delay: 0.36s; }
+.blog-page .entry-reveal:nth-child(n + 6) { animation-delay: 0.42s; }
+
+.filter-chip:active { transform: scale(0.96); }
+
+.post-page--article .post__back,
+.post-page--article .post__header,
+.post-page--article .prose,
+.post-page--article .post__adjacent,
+.post-page--article .post__toc {
+  animation: entry-rise 0.55s var(--ease) both;
+}
+.post-page--article .post__header { animation-delay: 0.06s; }
+.post-page--article .prose { animation-delay: 0.12s; }
+.post-page--article .post__adjacent { animation-delay: 0.16s; }
+.post-page--article .post__toc { animation-delay: 0.06s; }
+
+.read-progress {
+  position: fixed;
+  top: 64px;
+  left: 0;
+  right: 0;
+  height: 2px;
+  z-index: 29;
+  pointer-events: none;
+  overflow: hidden;
+}
+.read-progress span {
+  display: block;
+  height: 100%;
+  background: var(--ink);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  transition: transform 0.08s linear;
+}
+
+.entry h2 { transition: color 0.2s var(--ease), transform 0.25s var(--ease); }
+.entry:hover h2 { transform: translateX(3px); }
+
+@media (prefers-reduced-motion: reduce) {
+  .blog-page .blog__head,
+  .blog-page .blog__filters,
+  .blog-page .entry-reveal,
+  .post-page--article .post__back,
+  .post-page--article .post__header,
+  .post-page--article .prose,
+  .post-page--article .post__adjacent,
+  .post-page--article .post__toc {
+    animation: none !important;
+    opacity: 1;
+    transform: none;
+  }
+  .read-progress span { transition: none; }
+  .entry h2 { transition: none; }
+  .entry:hover h2 { transform: none; }
+}
