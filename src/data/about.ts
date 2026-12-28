@@ -17,11 +17,11 @@ export const stackGroups: LogoItem[][] = [
     { alt: 'JavaScript', src: '/logos/javascript.svg' },
   ],
   [
-    { alt: 'a_littlePython', src: '/logos/python.svg' },
-    { alt: 'a_littleGo', src: '/logos/go.svg' },
-    { alt: 'a_littleGodot', src: '/logos/godot.png' },
-    { alt: 'a_littleTypeScript', src: '/logos/typescript.svg' },
-    { alt: 'a_littleReact', src: '/logos/react.svg' },
+    { alt: 'a_little_Python', src: '/logos/python.svg' },
+    { alt: 'a_little_Go', src: '/logos/go.svg' },
+    { alt: 'a_little_Godot', src: '/logos/godot.png' },
+    { alt: 'a_little_TypeScript', src: '/logos/typescript.svg' },
+    { alt: 'a_little_React', src: '/logos/react.svg' },
   ],
 ];
 
