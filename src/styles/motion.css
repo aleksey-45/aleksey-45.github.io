@@ -34,25 +34,6 @@
 .post-page--article .post__adjacent { animation-delay: 0.16s; }
 .post-page--article .post__toc { animation-delay: 0.06s; }
 
-.read-progress {
-  position: fixed;
-  top: 64px;
-  left: 0;
-  right: 0;
-  height: 2px;
-  z-index: 29;
-  pointer-events: none;
-  overflow: hidden;
-}
-.read-progress span {
-  display: block;
-  height: 100%;
-  background: var(--ink);
-  transform-origin: 0 50%;
-  transform: scaleX(0);
-  transition: transform 0.08s linear;
-}
-
 .entry h2 { transition: color 0.2s var(--ease), transform 0.25s var(--ease); }
 .entry:hover h2 { transform: translateX(3px); }
 
@@ -69,7 +50,6 @@
     opacity: 1;
     transform: none;
   }
-  .read-progress span { transition: none; }
   .entry h2 { transition: none; }
   .entry:hover h2 { transform: none; }
 }

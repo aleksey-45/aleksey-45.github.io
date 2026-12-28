@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import 'katex/dist/katex.min.css';
 import { formatDate, getPost, posts } from '../content';
@@ -8,7 +8,6 @@ import { site } from '../data/site';
 export default function Post() {
   const { slug = '' } = useParams<{ slug: string }>();
   const post = getPost(slug);
-  const progressRef = useRef<HTMLDivElement>(null);
   const { html, headings } = useMemo(
     () => (post ? renderMarkdown(post.body) : { html: '', headings: [] }),
     [post],
@@ -42,34 +41,6 @@ export default function Post() {
     };
   }, [headings, slug]);
 
-  useEffect(() => {
-    const el = progressRef.current;
-    if (!el) return undefined;
-    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    if (reduce) {
-      el.style.transform = 'scaleX(1)';
-      return undefined;
-    }
-    let raf = 0;
-    const update = () => {
-      raf = 0;
-      const max = document.documentElement.scrollHeight - window.innerHeight;
-      const ratio = max > 0 ? Math.min(1, Math.max(0, window.scrollY / max)) : 0;
-      el.style.transform = `scaleX(${ratio})`;
-    };
-    const onScroll = () => {
-      if (!raf) raf = window.requestAnimationFrame(update);
-    };
-    update();
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('resize', onScroll);
-    return () => {
-      if (raf) window.cancelAnimationFrame(raf);
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('resize', onScroll);
-    };
-  }, [slug]);
-
   if (!post) {
     return (
       <main className="wrap post-page post-page--missing">
@@ -89,9 +60,6 @@ export default function Post() {
 
   return (
     <main className="wrap post-page post-page--article" key={slug}>
-      <div className="read-progress" aria-hidden="true">
-        <span ref={progressRef} />
-      </div>
       <article className="post">
         <Link className="post__back" to="/blog">
           <span className="post__back-arrow" aria-hidden="true">←</span>
