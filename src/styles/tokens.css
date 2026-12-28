@@ -72,7 +72,7 @@ a { color: inherit; }
   padding-inline: clamp(20px, 4vw, 48px);
 }
 .wrap.blog {
-  max-width: 1240px;
+  max-width: 1120px;
 }
 .wrap.post-page {
   max-width: 1040px;
