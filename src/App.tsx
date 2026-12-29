@@ -3,10 +3,12 @@ import { BrowserRouter, Route, Routes, useLocation, useSearchParams } from 'reac
 import { Footer, Header, type Theme } from './components/Layout';
 import { getPostMeta } from './content';
 import { site } from './data/site';
+import { applyPageMeta } from './lib/meta';
+import Home from './pages/Home';
 
-const Home = lazy(() => import('./pages/Home'));
 const Blog = lazy(() => import('./pages/Blog'));
 const Post = lazy(() => import('./pages/Post'));
+const NotFound = lazy(() => import('./pages/NotFound'));
 
 function RouteFallback() {
   return (
@@ -67,12 +69,40 @@ function AppRoutes() {
   };
 
   useEffect(() => {
-    if (pathname === '/') document.title = site.name;
-    else if (pathname === '/blog') document.title = tag ? `${tag} / 文章 / ${site.name}` : `文章 / ${site.name}`;
-    else {
-      const post = getPostMeta(pathname.replace(/^\/blog\//, ''));
-      document.title = post ? `${post.title} / ${site.name}` : `文章 / ${site.name}`;
+    if (pathname === '/' || pathname === '/index.html') {
+      applyPageMeta({
+        title: site.name,
+        description: `${site.name} — ${site.description}`,
+        canonical: `${site.url}/`,
+      });
+      return;
     }
+    if (pathname === '/blog') {
+      applyPageMeta({
+        title: tag ? `${tag} / 文章 / ${site.name}` : `文章 / ${site.name}`,
+        description: tag ? `${tag} 标签下的文章。` : 'RoFtaCD 的全部文章，按标签筛选。',
+        canonical: `${site.url}/blog${tag ? `?tag=${encodeURIComponent(tag)}` : ''}`,
+      });
+      return;
+    }
+    const slug = pathname.replace(/^\/blog\//, '');
+    const post = pathname.startsWith('/blog/') ? getPostMeta(slug) : undefined;
+    if (post) {
+      applyPageMeta({
+        title: `${post.title} / ${site.name}`,
+        description: post.description || site.description,
+        canonical: `${site.url}/blog/${post.slug}`,
+        type: 'article',
+        publishedTime: post.date,
+        tags: post.tags,
+      });
+      return;
+    }
+    applyPageMeta({
+      title: `页面不存在 / ${site.name}`,
+      description: site.description,
+      noindex: true,
+    });
   }, [pathname, tag]);
 
   return (
@@ -84,7 +114,7 @@ function AppRoutes() {
           <Route path="/" element={<Home />} />
           <Route path="/blog" element={<Blog tag={tag} onTagChange={setTag} />} />
           <Route path="/blog/:slug" element={<Post />} />
-          <Route path="*" element={<Home />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </Suspense>
       <Footer />

@@ -3,6 +3,8 @@ import { Link, useParams } from 'react-router-dom';
 import { formatDate, getPostMeta, loadPost, posts, type Post as PostData } from '../content';
 import type { Heading } from '../lib/markdown';
 import { site } from '../data/site';
+import '../styles/post.css';
+import '../styles/motion.css';
 
 interface Rendered {
   post: PostData;
@@ -16,6 +18,7 @@ export default function Post() {
   const { slug = '' } = useParams<{ slug: string }>();
   const [rendered, setRendered] = useState<Rendered | null>(() => renderedCache.get(slug) ?? null);
   const [missing, setMissing] = useState(() => !getPostMeta(slug));
+  const [lightboxSrc, setLightboxSrc] = useState<{ src: string; alt: string } | null>(null);
 
   useEffect(() => {
     const cached = renderedCache.get(slug);
@@ -36,13 +39,12 @@ export default function Post() {
       const [post, markdown] = await Promise.all([
         loadPost(slug),
         import('../lib/markdown'),
-        import('katex/dist/katex.min.css'),
       ]);
       if (!post) {
         if (!cancelled) setMissing(true);
         return;
       }
-      const { html, headings } = markdown.renderMarkdown(post.body);
+      const { html, headings } = await markdown.renderMarkdown(post.body);
       const entry: Rendered = { post, html, headings };
       renderedCache.set(slug, entry);
       if (!cancelled) setRendered(entry);
@@ -87,6 +89,63 @@ export default function Post() {
     };
   }, [headings, slug]);
 
+  // Code copy buttons + image lightbox inside the rendered article.
+  useEffect(() => {
+    if (!current) return undefined;
+    const prose = document.querySelector<HTMLElement>('.post .prose');
+    if (!prose) return undefined;
+
+    const onClick = async (event: MouseEvent) => {
+      const target = event.target as HTMLElement | null;
+      if (!target) return;
+
+      const copyBtn = target.closest<HTMLButtonElement>('[data-code-copy]');
+      if (copyBtn) {
+        const code = copyBtn.closest('.code-block')?.querySelector('pre code');
+        if (!code) return;
+        const text = code.textContent ?? '';
+        try {
+          await navigator.clipboard.writeText(text);
+        } catch {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', 'true');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+        }
+        const original = copyBtn.textContent;
+        copyBtn.textContent = '已复制';
+        copyBtn.classList.add('is-copied');
+        window.setTimeout(() => {
+          copyBtn.textContent = original;
+          copyBtn.classList.remove('is-copied');
+        }, 1600);
+        return;
+      }
+
+      const img = target.closest<HTMLImageElement>('img[data-zoomable]');
+      if (img) {
+        setLightboxSrc({ src: img.currentSrc || img.src, alt: img.alt });
+      }
+    };
+
+    prose.addEventListener('click', onClick);
+    return () => prose.removeEventListener('click', onClick);
+  }, [current]);
+
+  useEffect(() => {
+    if (!lightboxSrc) return undefined;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setLightboxSrc(null);
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [lightboxSrc]);
+
   if (missing) {
     return (
       <main className="wrap post-page post-page--missing">
@@ -130,13 +189,11 @@ export default function Post() {
           <h1 className="post__title">{post.title}</h1>
           <dl className="meta-list post__meta">
             <div>
-              <dt>日期</dt>
               <dd>
                 <time dateTime={post.date}>{formatDate(post.date)}</time>
               </dd>
             </div>
             <div>
-              <dt>标签</dt>
               <dd className="meta-tags">
                 {post.tags.map((t) => (
                   <Link className="tag" key={t} to={`/blog?tag=${encodeURIComponent(t)}`}>
@@ -146,11 +203,9 @@ export default function Post() {
               </dd>
             </div>
             <div>
-              <dt>时长</dt>
               <dd>{post.minutes} 分钟</dd>
             </div>
             <div>
-              <dt>作者</dt>
               <dd>{site.author}</dd>
             </div>
           </dl>
@@ -189,6 +244,27 @@ export default function Post() {
             ))}
           </ul>
         </nav>
+      )}
+
+      {lightboxSrc && (
+        <div
+          className="lightbox"
+          role="dialog"
+          aria-modal="true"
+          aria-label="图片预览"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setLightboxSrc(null);
+          }}
+        >
+          <button
+            type="button"
+            className="lightbox__close"
+            onClick={() => setLightboxSrc(null)}
+          >
+            关闭
+          </button>
+          <img className="lightbox__img" src={lightboxSrc.src} alt={lightboxSrc.alt} />
+        </div>
       )}
     </main>
   );

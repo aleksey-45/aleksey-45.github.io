@@ -9,7 +9,7 @@
   --surface: #1A1A1A;
 
   /* Allowed font families: serif + mono only. */
-  --font-serif: "IBM Plex Serif", "Noto Serif SC", Georgia, "Songti SC", serif;
+  --font-serif: "IBM Plex Serif", Georgia, "Songti SC", "SimSun", serif;
   --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 
   /* Fixed type scale — every font-size in this file uses these tokens. */

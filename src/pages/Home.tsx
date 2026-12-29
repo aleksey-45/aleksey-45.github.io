@@ -43,7 +43,7 @@ export default function Home() {
           </Link>
         </div>
         <div className="wrap hero__footer">
-          <Typewriter text="讵教晨光夕昏。" />
+          <Typewriter text={'羿弯弓属矢，那不中足，\n令久不得奔，\n讵教晨光夕昏。'} />
         </div>
       </section>
 

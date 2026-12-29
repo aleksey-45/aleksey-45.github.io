@@ -39,6 +39,127 @@ function slugOf(file: string): string {
   return file.replace(/\.md$/, '').replace(/^\d{4}-\d{2}-\d{2}-/, '');
 }
 
+function readPostMetas(postsDir: string): Array<{
+  slug: string;
+  title: string;
+  description: string;
+  date: string;
+  tags: string[];
+  minutes: number;
+}> {
+  const files = fs
+    .readdirSync(postsDir)
+    .filter((f) => f.endsWith('.md'))
+    .sort();
+  return files
+    .map((f) => {
+      const raw = fs.readFileSync(path.join(postsDir, f), 'utf8');
+      const { data, body } = parseFrontmatter(raw);
+      const rawTags = data.tags;
+      const tags = Array.isArray(rawTags) ? rawTags : rawTags ? [rawTags] : [];
+      return {
+        slug: slugOf(f),
+        title: typeof data.title === 'string' ? data.title : slugOf(f),
+        description: typeof data.description === 'string' ? data.description : '',
+        date: typeof data.date === 'string' ? data.date : '',
+        tags,
+        minutes: readingMinutes(body),
+      };
+    })
+    .sort((a, b) => (a.date < b.date ? 1 : -1));
+}
+
+const SITE_URL = 'https://aleksey-45.github.io';
+const SITE_NAME = "RoFtaCD's Blog";
+const SITE_DESC = '只有黑白灰的个人博客。';
+
+function xmlEscape(value: string): string {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&apos;');
+}
+
+function feedsAndSitemapPlugin(): Plugin {
+  const postsDir = path.resolve(__dirname, 'src/content/posts');
+  return {
+    name: 'feeds-and-sitemap',
+    closeBundle() {
+      const posts = readPostMetas(postsDir);
+      const base = SITE_URL.replace(/\/$/, '');
+      const lastBuildDate = posts[0]?.date
+        ? new Date(`${posts[0].date}T00:00:00+08:00`).toUTCString()
+        : new Date().toUTCString();
+
+      const rssItems = posts
+        .map((p) => {
+          const url = `${base}/blog/${p.slug}`;
+          const pubDate = p.date ? new Date(`${p.date}T00:00:00+08:00`).toUTCString() : '';
+          return [
+            '    <item>',
+            `      <title>${xmlEscape(p.title)}</title>`,
+            `      <link>${xmlEscape(url)}</link>`,
+            `      <guid isPermaLink="true">${xmlEscape(url)}</guid>`,
+            `      <pubDate>${xmlEscape(pubDate)}</pubDate>`,
+            `      <description>${xmlEscape(p.description)}</description>`,
+            ...p.tags.map((t) => `      <category>${xmlEscape(t)}</category>`),
+            '    </item>',
+          ].join('\n');
+        })
+        .join('\n');
+
+      const rss = `<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>${xmlEscape(SITE_NAME)}</title>
+    <link>${xmlEscape(base)}/</link>
+    <description>${xmlEscape(SITE_DESC)}</description>
+    <language>zh-CN</language>
+    <lastBuildDate>${xmlEscape(lastBuildDate)}</lastBuildDate>
+    <atom:link href="${xmlEscape(base)}/rss.xml" rel="self" type="application/rss+xml" />
+${rssItems}
+  </channel>
+</rss>
+`;
+
+      const sitemapEntries = [
+        { loc: `${base}/`, lastmod: posts[0]?.date ?? '' },
+        { loc: `${base}/blog`, lastmod: posts[0]?.date ?? '' },
+        ...posts.map((p) => ({ loc: `${base}/blog/${p.slug}`, lastmod: p.date })),
+      ];
+      const sitemapUrls = sitemapEntries
+        .map((u) =>
+          [
+            '  <url>',
+            `    <loc>${xmlEscape(u.loc)}</loc>`,
+            ...(u.lastmod ? [`    <lastmod>${xmlEscape(u.lastmod)}</lastmod>`] : []),
+            '  </url>',
+          ].join('\n')
+        )
+        .join('\n');
+      const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${sitemapUrls}
+</urlset>
+`;
+
+      const robots = `User-agent: *
+Allow: /
+
+Sitemap: ${base}/sitemap.xml
+`;
+
+      const outDir = path.resolve('dist');
+      fs.mkdirSync(outDir, { recursive: true });
+      fs.writeFileSync(path.join(outDir, 'rss.xml'), rss, 'utf8');
+      fs.writeFileSync(path.join(outDir, 'sitemap.xml'), sitemap, 'utf8');
+      fs.writeFileSync(path.join(outDir, 'robots.txt'), robots, 'utf8');
+    },
+  };
+}
+
 // Provide post metadata as a tiny virtual module. Article bodies are loaded
 // on demand by `loadPost`, so the entry bundle never carries all Markdown.
 function postMetaPlugin(): Plugin {
@@ -51,27 +172,7 @@ function postMetaPlugin(): Plugin {
     },
     load(id) {
       if (id !== RESOLVED_ID) return undefined;
-      const files = fs
-        .readdirSync(postsDir)
-        .filter((f) => f.endsWith('.md'))
-        .sort();
-      const metas = files
-        .map((f) => {
-          const raw = fs.readFileSync(path.join(postsDir, f), 'utf8');
-          const { data, body } = parseFrontmatter(raw);
-          const rawTags = data.tags;
-          const tags = Array.isArray(rawTags) ? rawTags : rawTags ? [rawTags] : [];
-          return {
-            slug: slugOf(f),
-            title: typeof data.title === 'string' ? data.title : slugOf(f),
-            description: typeof data.description === 'string' ? data.description : '',
-            date: typeof data.date === 'string' ? data.date : '',
-            tags,
-            minutes: readingMinutes(body),
-          };
-        })
-        .sort((a, b) => (a.date < b.date ? 1 : -1));
-      return `export default ${JSON.stringify(metas)};`;
+      return `export default ${JSON.stringify(readPostMetas(postsDir))};`;
     },
     handleHotUpdate({ file, server }) {
       if (file.startsWith(postsDir) && file.endsWith('.md')) {
@@ -82,11 +183,37 @@ function postMetaPlugin(): Plugin {
       }
       return undefined;
     },
+    configureServer(server) {
+      server.watcher.on('change', (file) => {
+        if (file.startsWith(postsDir) && file.endsWith('.md')) {
+          const mod = server.moduleGraph.getModuleById(RESOLVED_ID);
+          if (mod) server.moduleGraph.invalidateModule(mod);
+        }
+      });
+    },
+  };
+}
+
+// KaTeX ships woff2, woff and ttf for every face; modern browsers only need
+// woff2. Keep the stylesheet's rules, trim each @font-face to its woff2 URL.
+function katexCssWoff2Plugin(): Plugin {
+  return {
+    name: 'katex-css-woff2',
+    enforce: 'pre',
+    transform(code, id) {
+      if (!id.replace(/\\/g, '/').endsWith('/katex/dist/katex.min.css')) return null;
+      const trimmed = code.replace(/@font-face\{([^}]*)\}/g, (block, body: string) => {
+        const woff2 = /url\(fonts\/[^)]+\.woff2\) format\("woff2"\)/.exec(body);
+        if (!woff2) return block;
+        return `@font-face{${body.replace(/src:[^;}]+/, `src:${woff2[0]}`)}}`;
+      });
+      return { code: trimmed, map: null };
+    },
   };
 }
 
 export default defineConfig({
-  plugins: [react(), postMetaPlugin()],
+  plugins: [react(), postMetaPlugin(), katexCssWoff2Plugin(), feedsAndSitemapPlugin()],
   base: '/',
   build: {
     rollupOptions: {
@@ -95,8 +222,11 @@ export default defineConfig({
           if (!id.includes('node_modules')) return undefined;
           if (id.includes('react-router')) return 'router';
           if (id.includes('react-dom') || id.includes('react')) return 'react';
-          if (id.includes('katex') || id.includes('marked')) return 'markdown';
-          if (id.includes('highlight.js')) return 'highlight';
+          if (id.includes('marked-katex-extension') || id.includes('katex')) return 'katex';
+          if (id.includes('marked')) return 'markdown';
+          // Let Rollup give each dynamically imported grammar its own chunk.
+          if (/highlight\.js\/(?:es|lib)\/languages\//.test(id)) return undefined;
+          if (/highlight\.js\/(?:es|lib)\/core/.test(id)) return 'highlight';
           return 'vendor';
         },
       },

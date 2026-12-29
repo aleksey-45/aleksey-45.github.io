@@ -1,0 +1,45 @@
+/* ---------- shared list/detail metadata ---------- */
+.meta-list {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 6px 26px;
+  margin: 16px 0 0;
+  font-family: var(--font-mono);
+  font-size: var(--fs-1);
+}
+.meta-list > div {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+.meta-list dt {
+  color: var(--faint);
+  letter-spacing: 0.12em;
+}
+.meta-list dd {
+  margin: 0;
+  color: var(--dim);
+  letter-spacing: 0.02em;
+}
+.meta-tags {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+}
+.meta-tags .tag {
+  background: none;
+  border: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 700;
+  color: var(--ink);
+  text-decoration: none;
+  cursor: pointer;
+}
+.meta-tags .tag:hover { text-decoration: underline; }
+
+@media (max-width: 600px) {
+  .meta-list { gap: 4px 10px; font-size: var(--fs-1); }
+  .meta-list > div { gap: 4px; }
+}
