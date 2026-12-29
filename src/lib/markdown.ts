@@ -176,6 +176,33 @@ export async function renderMarkdown(body: string): Promise<RenderedMarkdown> {
       },
     },
   });
-  const html = marked.parse(body, { async: false }) as string;
+  let html = marked.parse(body, { async: false }) as string;
+  html = linkFootnotes(html);
   return { html, headings };
+}
+
+function linkFootnotes(html: string): string {
+  const counts = new Map<string, number>();
+  html = html.replace(
+    /<sup class="fn-ref">(\d+)<\/sup>/g,
+    (_, num: string) => {
+      const count = (counts.get(num) ?? 0) + 1;
+      counts.set(num, count);
+      const id = `fnref-${num}${count > 1 ? `-${count}` : ''}`;
+      return `<sup class="fn-ref" id="${id}"><a href="#fn-${num}" aria-label="脚注 ${num}">${num}</a></sup>`;
+    }
+  );
+  const seen = new Map<string, number>();
+  html = html.replace(
+    /<li id="fn-(\d+)">([\s\S]*?)<\/li>/gi,
+    (_, num: string, inner: string) => {
+      const total = counts.get(num) ?? 0;
+      const current = (seen.get(num) ?? 0) + 1;
+      seen.set(num, current);
+      const href = total > 1 ? `#fnref-${num}-${current}` : `#fnref-${num}`;
+      const label = total > 1 ? `返回正文引用 ${num}` : `返回正文`;
+      return `<li id="fn-${num}">${inner}<a class="fn-back" href="${href}" aria-label="${label}" title="${label}">↩</a></li>`;
+    }
+  );
+  return html;
 }

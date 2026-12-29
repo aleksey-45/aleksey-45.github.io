@@ -259,7 +259,16 @@
   font-size: var(--fs-1);
   vertical-align: super;
   line-height: 0;
+  scroll-margin-top: 96px;
 }
+.prose sup.fn-ref a {
+  text-decoration: none;
+  color: var(--link);
+  padding: 0 1px;
+  border-radius: 2px;
+}
+.prose sup.fn-ref a:hover,
+.prose sup.fn-ref a:focus-visible { color: var(--ink); }
 .prose ol.footnotes {
   margin: 2em 0 0;
   padding-left: 1.4em;
@@ -269,7 +278,23 @@
   color: var(--dim);
   line-height: 1.75;
 }
-.prose ol.footnotes li { margin-bottom: 0.6em; color: var(--dim); }
+.prose ol.footnotes li {
+  margin-bottom: 0.6em;
+  color: var(--dim);
+  scroll-margin-top: 96px;
+}
+.prose ol.footnotes li:target { color: var(--ink); }
+.prose .fn-back {
+  display: inline-block;
+  margin-left: 0.35em;
+  font-family: var(--font-mono);
+  font-size: var(--fs-1);
+  color: var(--faint);
+  text-decoration: none;
+  transition: color 0.2s var(--ease);
+}
+.prose .fn-back:hover,
+.prose .fn-back:focus-visible { color: var(--ink); }
 
 .prose td { color: var(--dim); }
 .prose figure { margin: 1.6em 0; }
