@@ -7,6 +7,7 @@ export interface PostMeta {
   date: string;
   tags: string[];
   minutes: number;
+  password: string;
 }
 
 export interface Post extends PostMeta {

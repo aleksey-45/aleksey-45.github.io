@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type FormEvent } from 'react';
 import { Link, useParams } from 'react-router-dom';
-import { formatDate, getPostMeta, loadPost, posts, type Post as PostData } from '../content';
+import { formatDate, getPostMeta, loadPost, posts, type Post as PostData, type PostMeta } from '../content';
 import type { Heading } from '../lib/markdown';
 import { site } from '../data/site';
 import '../styles/post.css';
@@ -14,22 +14,140 @@ interface Rendered {
 
 const renderedCache = new Map<string, Rendered>();
 
+async function derivePassword(value: string, salt: BufferSource, iterations: number): Promise<string> {
+  const key = await crypto.subtle.importKey(
+    'raw',
+    new TextEncoder().encode(value),
+    'PBKDF2',
+    false,
+    ['deriveBits'],
+  );
+  const bits = await crypto.subtle.deriveBits(
+    { name: 'PBKDF2', hash: 'SHA-256', salt, iterations },
+    key,
+    256,
+  );
+  const bytes = new Uint8Array(bits);
+  let binary = '';
+  for (const byte of bytes) binary += String.fromCharCode(byte);
+  return btoa(binary);
+}
+
+async function verifyPassword(value: string, stored: string): Promise<boolean> {
+  const parts = stored.split('$');
+  if (parts.length !== 4 || parts[0] !== 'pbkdf2-sha256') return false;
+  const iterations = Number(parts[1]);
+  if (!Number.isInteger(iterations) || iterations <= 0) return false;
+  const saltBytes = Uint8Array.from(atob(parts[2]), (c) => c.charCodeAt(0));
+  const salt = saltBytes.buffer as ArrayBuffer;
+  const derived = await derivePassword(value, salt, iterations);
+  return derived === parts[3];
+}
+
+function PostLock({ passwordHash, onUnlock }: { passwordHash: string; onUnlock: () => void }) {
+  const [value, setValue] = useState('');
+  const [error, setError] = useState('');
+  const [checking, setChecking] = useState(false);
+
+  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    if (!value || checking) return;
+    setChecking(true);
+    setError('');
+    try {
+      const ok = await verifyPassword(value, passwordHash);
+      if (ok) onUnlock();
+      else setError('密码不对。');
+    } catch {
+      setError('当前环境无法校验密码。');
+    }
+    setChecking(false);
+  };
+
+  return (
+    <section className="post-lock" aria-label="密码保护">
+      <h2 className="post-lock__title">这篇文章有密码保护</h2>
+      <p className="post-lock__hint">输入密码后查看正文</p>
+      <form className="post-lock__form" onSubmit={onSubmit}>
+        <label className="post-lock__label" htmlFor="post-lock-input">
+          密码
+        </label>
+        <input
+          id="post-lock-input"
+          className="post-lock__input"
+          type="password"
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          autoComplete="off"
+          spellCheck={false}
+        />
+        <button type="submit" className="post-lock__submit" disabled={checking || !value}>
+          {checking ? '验证中…' : '解锁'}
+        </button>
+      </form>
+      {error && (
+        <p className="post-lock__error" role="alert">
+          {error}
+        </p>
+      )}
+    </section>
+  );
+}
+
+function PostMetaList({ post }: { post: PostMeta }) {
+  return (
+    <dl className="meta-list post__meta">
+      <div>
+        <dd>
+          <time dateTime={post.date}>{formatDate(post.date)}</time>
+        </dd>
+      </div>
+      <div>
+        <dd className="meta-tags">
+          {post.tags.map((t) => (
+            <Link className="tag" key={t} to={`/blog?tag=${encodeURIComponent(t)}`}>
+              {t}
+            </Link>
+          ))}
+        </dd>
+      </div>
+      <div>
+        <dd>{post.minutes} 分钟</dd>
+      </div>
+      <div>
+        <dd>{site.author}</dd>
+      </div>
+    </dl>
+  );
+}
+
 export default function Post() {
   const { slug = '' } = useParams<{ slug: string }>();
-  const [rendered, setRendered] = useState<Rendered | null>(() => renderedCache.get(slug) ?? null);
-  const [missing, setMissing] = useState(() => !getPostMeta(slug));
+  const meta = getPostMeta(slug);
+  const [rendered, setRendered] = useState<Rendered | null>(() => {
+    const entry = renderedCache.get(slug);
+    return entry && entry.post.slug === slug ? entry : null;
+  });
+  const [missing, setMissing] = useState(() => !meta);
+  const [unlockedSlug, setUnlockedSlug] = useState<string | null>(null);
   const [lightboxSrc, setLightboxSrc] = useState<{ src: string; alt: string } | null>(null);
+  const locked = !!meta?.password && unlockedSlug !== slug;
 
   useEffect(() => {
+    if (!getPostMeta(slug)) {
+      setRendered(null);
+      setMissing(true);
+      return undefined;
+    }
+    if (meta?.password && unlockedSlug !== slug) {
+      setRendered(null);
+      setMissing(false);
+      return undefined;
+    }
     const cached = renderedCache.get(slug);
     if (cached) {
       setRendered(cached);
       setMissing(false);
-      return undefined;
-    }
-    if (!getPostMeta(slug)) {
-      setRendered(null);
-      setMissing(true);
       return undefined;
     }
     let cancelled = false;
@@ -52,7 +170,7 @@ export default function Post() {
     return () => {
       cancelled = true;
     };
-  }, [slug]);
+  }, [slug, unlockedSlug]);
 
   const current = rendered && rendered.post.slug === slug ? rendered : null;
   const headings = current?.headings ?? [];
@@ -159,6 +277,25 @@ export default function Post() {
     );
   }
 
+  if (locked && meta) {
+    return (
+      <main className="wrap post-page post-page--article post-page--locked" key={slug}>
+        <article className="post">
+          <Link className="post__back" to="/blog">
+            <span className="post__back-arrow" aria-hidden="true">←</span>
+            <span className="post__back-label post__back-label--full">返回文章列表</span>
+            <span className="post__back-label post__back-label--short">返回</span>
+          </Link>
+          <header className="post__header">
+            <h1 className="post__title">{meta.title}</h1>
+            <PostMetaList post={meta} />
+          </header>
+          <PostLock passwordHash={meta.password} onUnlock={() => setUnlockedSlug(slug)} />
+        </article>
+      </main>
+    );
+  }
+
   if (!current) {
     return (
       <main className="wrap post-page post-page--loading">
@@ -187,28 +324,7 @@ export default function Post() {
         </Link>
         <header className="post__header">
           <h1 className="post__title">{post.title}</h1>
-          <dl className="meta-list post__meta">
-            <div>
-              <dd>
-                <time dateTime={post.date}>{formatDate(post.date)}</time>
-              </dd>
-            </div>
-            <div>
-              <dd className="meta-tags">
-                {post.tags.map((t) => (
-                  <Link className="tag" key={t} to={`/blog?tag=${encodeURIComponent(t)}`}>
-                    {t}
-                  </Link>
-                ))}
-              </dd>
-            </div>
-            <div>
-              <dd>{post.minutes} 分钟</dd>
-            </div>
-            <div>
-              <dd>{site.author}</dd>
-            </div>
-          </dl>
+          <PostMetaList post={post} />
         </header>
 
         <div className="prose" dangerouslySetInnerHTML={{ __html: html }} />

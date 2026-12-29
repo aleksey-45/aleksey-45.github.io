@@ -46,6 +46,7 @@ function readPostMetas(postsDir: string): Array<{
   date: string;
   tags: string[];
   minutes: number;
+  password: string;
 }> {
   const files = fs
     .readdirSync(postsDir)
@@ -64,6 +65,7 @@ function readPostMetas(postsDir: string): Array<{
         date: typeof data.date === 'string' ? data.date : '',
         tags,
         minutes: readingMinutes(body),
+        password: typeof data.password === 'string' ? data.password : '',
       };
     })
     .sort((a, b) => (a.date < b.date ? 1 : -1));
@@ -94,6 +96,7 @@ function feedsAndSitemapPlugin(): Plugin {
         : new Date().toUTCString();
 
       const rssItems = posts
+        .filter((p) => !p.password)
         .map((p) => {
           const url = `${base}/blog/${p.slug}`;
           const pubDate = p.date ? new Date(`${p.date}T00:00:00+08:00`).toUTCString() : '';
@@ -127,7 +130,9 @@ ${rssItems}
       const sitemapEntries = [
         { loc: `${base}/`, lastmod: posts[0]?.date ?? '' },
         { loc: `${base}/blog`, lastmod: posts[0]?.date ?? '' },
-        ...posts.map((p) => ({ loc: `${base}/blog/${p.slug}`, lastmod: p.date })),
+        ...posts
+          .filter((p) => !p.password)
+          .map((p) => ({ loc: `${base}/blog/${p.slug}`, lastmod: p.date })),
       ];
       const sitemapUrls = sitemapEntries
         .map((u) =>
