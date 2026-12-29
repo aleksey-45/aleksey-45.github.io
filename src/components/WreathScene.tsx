@@ -130,7 +130,7 @@ export default function WreathScene({ className = '' }: WreathSceneProps) {
 
       const VBW = 840, VBH = 600, CX = 445, CY = 300;
       const A = 340, B = 68, DZ = 150;
-      const N = 64, RD = 9.5 * 0.85, PERIOD = 28 / 0.75;
+      const N = 64, RD = 9.5 * 0.85 * 1.1, PERIOD = 28 / 0.75;
       const TAU = Math.PI * 2;
       const CAM = 760;
       const BASE_YAW = 0.34, BASE_PITCH = 0.18;
@@ -495,33 +495,36 @@ export default function WreathScene({ className = '' }: WreathSceneProps) {
 
       const reduce = matchMedia('(prefers-reduced-motion: reduce)');
       let raf = 0, t0 = 0;
-      const START_DELAY = 1000;
-      let startTimer = 0;
+      const RAMP_SECONDS = 1;
+      const REST_PHASE = 0.62;
 
       function frame(t: number) {
         if (!t0) t0 = t;
         const time = (t - t0) / 1000;
+        // Ramp angular speed smoothly from 0 to normal over the first second:
+        // phase(t) = t^2 / (2 * RAMP_SECONDS) for t <= RAMP_SECONDS, then
+        // linear at normal speed, matched continuously in position and velocity.
+        const ramp = Math.min(time, RAMP_SECONDS);
+        const distance =
+          time < RAMP_SECONDS
+            ? (ramp * ramp) / (2 * RAMP_SECONDS)
+            : ramp / 2 + (time - RAMP_SECONDS);
+        const phase = (REST_PHASE + distance / PERIOD) % 1;
         pointer.x += (pointer.tx - pointer.x) * 0.055;
         pointer.y += (pointer.ty - pointer.y) * 0.055;
-        const yaw = BASE_YAW + 0.07 * Math.sin((time * TAU) / (17 / 0.75)) + pointer.x * 0.07;
-        const pitch = BASE_PITCH + 0.018 * Math.sin((time * TAU) / (11 / 0.75) + 1.1) + pointer.y * 0.025;
-        render(time / PERIOD, yaw, pitch, time);
+        const swayTime = Math.max(0, time - RAMP_SECONDS);
+        const yaw = BASE_YAW + 0.07 * Math.sin((swayTime * TAU) / (17 / 0.75)) + pointer.x * 0.07;
+        const pitch = BASE_PITCH + 0.018 * Math.sin((swayTime * TAU) / (11 / 0.75) + 1.1) + pointer.y * 0.025;
+        render(phase, yaw, pitch, swayTime);
         raf = requestAnimationFrame(frame);
       }
 
       function start() {
         if (raf) cancelAnimationFrame(raf);
-        clearTimeout(startTimer);
-        startTimer = 0;
         raf = 0; t0 = 0;
-        if (reduce.matches) {
-          render(0.62, BASE_YAW + 0.05, BASE_PITCH, 0);
-          return;
-        }
-        startTimer = window.setTimeout(() => {
-          startTimer = 0;
-          if (!raf) raf = requestAnimationFrame(frame);
-        }, START_DELAY);
+        render(REST_PHASE, reduce.matches ? BASE_YAW + 0.05 : BASE_YAW, BASE_PITCH, 0);
+        if (reduce.matches) return;
+        raf = requestAnimationFrame(frame);
       }
 
       const ro = new ResizeObserver(() => {
@@ -541,14 +544,12 @@ export default function WreathScene({ className = '' }: WreathSceneProps) {
           const visible = entries[0].isIntersecting;
           if (!visible) {
             cancelAnimationFrame(raf);
-            clearTimeout(startTimer);
             raf = 0;
-            startTimer = 0;
             return;
           }
-          if (!raf && !startTimer) {
+          if (!raf) {
             if (reduce.matches) {
-              render(0.62, BASE_YAW + 0.05, BASE_PITCH, 0);
+              render(REST_PHASE, BASE_YAW + 0.05, BASE_PITCH, 0);
             } else {
               start();
             }
@@ -563,7 +564,6 @@ export default function WreathScene({ className = '' }: WreathSceneProps) {
 
       cleanup = () => {
         if (raf) cancelAnimationFrame(raf);
-        clearTimeout(startTimer);
         io.disconnect();
         ro.disconnect();
         themeObs.disconnect();
@@ -572,22 +572,10 @@ export default function WreathScene({ className = '' }: WreathSceneProps) {
       };
     };
 
-    const w = window as typeof window & {
-      requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number;
-      cancelIdleCallback?: (id: number) => void;
-    };
-    let idleHandle = 0;
-    let timeoutHandle = 0;
-    if (typeof w.requestIdleCallback === 'function') {
-      idleHandle = w.requestIdleCallback(init, { timeout: 1200 });
-    } else {
-      timeoutHandle = window.setTimeout(init, 200);
-    }
+    init();
 
     return () => {
       cancelled = true;
-      if (idleHandle && typeof w.cancelIdleCallback === 'function') w.cancelIdleCallback(idleHandle);
-      if (timeoutHandle) window.clearTimeout(timeoutHandle);
       cleanup?.();
     };
   }, []);
