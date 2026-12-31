@@ -20,8 +20,13 @@ export function Header({ theme, onToggleTheme }: HeaderProps) {
             height="40"
             aria-hidden="true"
           >
-            <circle className="brand__outer" cx="10" cy="10" r="9" />
-            <circle className="brand__inner" cx="12.6" cy="10" r="7.5" />
+            <defs>
+              <mask id="brand-moon" maskUnits="userSpaceOnUse" x="0" y="0" width="20" height="20">
+                <rect width="20" height="20" fill="#fff" />
+                <circle cx="12.6" cy="10" r="7.5" fill="#000" />
+              </mask>
+            </defs>
+            <circle className="brand__outer" cx="10" cy="10" r="9" mask="url(#brand-moon)" />
           </svg>
           <span>{site.name}</span>
         </Link>
