@@ -79,16 +79,6 @@ export default function Blog({ tag, onTagChange }: BlogProps) {
                 autoComplete="off"
                 spellCheck={false}
               />
-              {searching && (
-                <button
-                  type="button"
-                  className="blog__search-clear"
-                  onClick={() => setQuery('')}
-                  aria-label="清除搜索"
-                >
-                  清除
-                </button>
-              )}
             </div>
           </header>
 
