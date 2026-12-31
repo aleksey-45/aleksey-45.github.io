@@ -58,7 +58,7 @@ export function Footer() {
   return (
     <footer className="site-footer">
       <div className="wrap footer__inner">
-        <span>
+        <span className="footer__copyright">
           © {site.year} {site.name}
         </span>
         <span className="footer__links">
@@ -67,7 +67,7 @@ export function Footer() {
             GITHUB
           </a>
           <a href={site.zhihu} target="_blank" rel="noreferrer">
-            知乎
+            ZHIHU
           </a>
           <Link to="/">TOP</Link>
         </span>

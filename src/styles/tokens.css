@@ -8,11 +8,12 @@
   --line-strong: rgba(255, 255, 255, 0.34);
   --surface: #1A1A1A;
 
-  /* Serif only: Noto Serif SC covers Latin + CJK; Xanh Mono is a tall serif monospace. */
+  /* Serif only: Noto Serif SC covers Latin + CJK; Cutive Mono is a tall typewriter serif monospace. */
   --font-serif: "Noto Serif SC", Georgia, "Songti SC", "SimSun", serif;
-  --font-mono: "Xanh Mono", "Noto Serif SC", "Courier New", monospace;
+  --font-mono: "Cutive Mono", "Noto Serif SC", "Courier New", monospace;
 
   /* Fixed type scale — every font-size in this file uses these tokens. */
+  --fs-0: 0.625rem;  /* 10px: nav, footer, theme labels */
   --fs-1: 0.75rem;   /* 12px: labels, metadata, mono UI */
   --fs-2: 0.875rem;  /* 14px: secondary copy, captions, code */
   --fs-3: 1rem;      /* 16px: body */

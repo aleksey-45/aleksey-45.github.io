@@ -47,6 +47,7 @@ function readPostMetas(postsDir: string): Array<{
   tags: string[];
   minutes: number;
   password: string;
+  author: string;
 }> {
   const files = fs
     .readdirSync(postsDir)
@@ -66,6 +67,7 @@ function readPostMetas(postsDir: string): Array<{
         tags,
         minutes: readingMinutes(body),
         password: typeof data.password === 'string' ? data.password : '',
+        author: typeof data.author === 'string' ? data.author : '',
       };
     })
     .sort((a, b) => (a.date < b.date ? 1 : -1));

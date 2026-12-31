@@ -114,9 +114,11 @@ function PostMetaList({ post }: { post: PostMeta }) {
       <div>
         <dd>{post.minutes} 分钟</dd>
       </div>
-      <div>
-        <dd>{site.author}</dd>
-      </div>
+      {post.author && post.author !== site.author && (
+        <div>
+          <dd>作者：{post.author}</dd>
+        </div>
+      )}
     </dl>
   );
 }
@@ -288,7 +290,6 @@ export default function Post() {
           </Link>
           <header className="post__header">
             <h1 className="post__title">{meta.title}</h1>
-            {meta.description && <p className="post__desc">{meta.description}</p>}
             <PostMetaList post={meta} />
           </header>
           <PostLock passwordHash={meta.password} onUnlock={() => setUnlockedSlug(slug)} />
@@ -325,7 +326,6 @@ export default function Post() {
         </Link>
         <header className="post__header">
           <h1 className="post__title">{post.title}</h1>
-          {post.description && <p className="post__desc">{post.description}</p>}
           <PostMetaList post={post} />
         </header>
 
