@@ -30,7 +30,11 @@
   flex: none;
   display: block;
 }
-.brand__outer { fill: var(--ink); }
+.brand__moon,
+.brand__sun { fill: var(--ink); }
+.brand__sun { display: none; }
+:root[data-theme="light"] .brand__moon { display: none; }
+:root[data-theme="light"] .brand__sun { display: inline; }
 .nav {
   display: flex;
   gap: clamp(18px, 2.6vw, 34px);

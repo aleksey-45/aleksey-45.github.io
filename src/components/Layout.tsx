@@ -26,7 +26,8 @@ export function Header({ theme, onToggleTheme }: HeaderProps) {
                 <circle cx="12.6" cy="10" r="7.5" fill="#000" />
               </mask>
             </defs>
-            <circle className="brand__outer" cx="10" cy="10" r="9" mask="url(#brand-moon)" />
+            <circle className="brand__moon" cx="10" cy="10" r="9" mask="url(#brand-moon)" />
+            <circle className="brand__sun" cx="12.6" cy="10" r="7.5" />
           </svg>
           <span>{site.name}</span>
         </Link>
