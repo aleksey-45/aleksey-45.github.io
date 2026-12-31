@@ -242,7 +242,7 @@
 .prose .katex-display { margin: 1.2em 0 1.6em; overflow-x: auto; overflow-y: hidden; padding: 4px 0; }
 .prose .katex {   font-size: var(--fs-3); color: var(--ink); }
 .prose code {
-  font-family: var(--font-mono);
+  font-family: var(--font-code);
   font-size: var(--fs-2);
   color: var(--ink);
   background: color-mix(in srgb, var(--ink) 8%, transparent);
@@ -263,7 +263,7 @@
   justify-content: space-between;
   gap: 12px;
   padding: 0 0 6px 16px;
-  font-family: var(--font-mono);
+  font-family: var(--font-code);
   font-size: var(--fs-1);
   letter-spacing: 0.1em;
   color: var(--faint);
@@ -275,7 +275,7 @@
   padding: 0;
   background: none;
   color: var(--faint);
-  font-family: var(--font-mono);
+  font-family: var(--font-code);
   font-size: var(--fs-1);
   line-height: 1.5;
   cursor: pointer;
@@ -293,7 +293,7 @@
   white-space: pre;
 }
 .prose pre code { background: none; padding: 0; font-size: var(--fs-2); line-height: 1.7; }
-.prose code { font-family: var(--font-mono); }
+.prose code { font-family: var(--font-code); }
 
 /* syntax highlight (highlight.js tokens) */
 .hljs-keyword,
