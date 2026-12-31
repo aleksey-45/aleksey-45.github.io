@@ -108,13 +108,14 @@ repeat_ending 和 tuplet 则更宽：前者的文字带里会带出字母、符�
   "height": 33,
   "coord_space": "tab_input",
   "mask_path": "raw/P/bass/aitsura_zenin_dousoukai/export/glyphs/c2_g0.png",
+  "gray_path": "raw/P/bass/aitsura_zenin_dousoukai/export/gray/c2_g0.png",
   "context_path": "raw/P/bass/aitsura_zenin_dousoukai/export/contexts/c2_g0.png",
   "context_bbox": [528, 2, 740, 167],
-  "export_schema_version": 2
+  "export_schema_version": 3
 }
 ```
 
-其中候选的原始 mask、上下文裁片与原始导出留在本地 `build/`，进入仓库的只有清单（bbox、坐标系、哈希与 provenance）、标签、排除清单、schema 与脚本。
+其中候选的原始 mask、逐字灰度、上下文裁片与原始导出留在本地 `build/`，进入仓库的只有清单（bbox、坐标系、哈希与 provenance）、标签、排除清单、schema 与脚本。
 
 此时我一共获得了 **59,578** 条未标候选。接下来要把它们放到审核台上，由我进行令人忍俊不禁的人工审核。
 
@@ -152,7 +153,7 @@ repeat_ending 和 tuplet 则更宽：前者的文字带里会带出字母、符�
 
 同 `candidate_id` 直接继承；旧 ID 在新提取中消失的按几何关系迁移。最后继承了 34,721 条数字标签（同 ID 34,670，几何映射 55 条，合并去重减 4 条）和 587 条非数字负样本标签。
 
-迁移后首轮清洗继续推进：97 条 `uncertain` 统一更名为 `digit_fragment`（数字残片），标签重绑到最终 manifest `b486a16c…`。数据集的建立工作就差不多完成了。
+迁移后首轮清洗继续推进：97 条 `uncertain` 统一更名为 `digit_fragment`（数字残片），标签重绑到最终 manifest `ad8e05e0…`（后来为保留灰度，又用逐字灰度导出重提取了一遍；标签值不变，只重绑 manifest 与产品 provenance）。数据集的建立工作就差不多完成了。
 
 ## 六、我就会告诉你，你是哪一个
 
@@ -175,9 +176,9 @@ repeat_ending 和 tuplet 则更宽：前者的文字带里会带出字母、符�
 
 研究仓 [AIAOMR-research](https://github.com/aleksey-45/AIAOMR-research) 保存研究计划、数据脚本、审阅工具、标签与实验记录。
 
-`original`、`clean` 与 `dedup` 数据包在 [数据集 Release](https://github.com/aleksey-45/AIAOMR-research/releases/tag/dataset-2026-12-31)。
+`original`、`clean` 与 `dedup` 数据包在 [数据集 Release](https://github.com/aleksey-45/AIAOMR-research/releases/tag/dataset-2026-12-31)。`clean` 与 `dedup` 都由逐字灰度导出（`gray/`）归一化得到；`dedup` 是每张唯一归一化图一行的去重视图，`clean` 保留自然分布。
 
-产品仓 [AIAOMR](https://github.com/aleksey-45/AIAOMR) 保存运行链与本次的两笔候选修复（`a19bbe7e`、`7f1b57a5`）。
+产品仓 [AIAOMR](https://github.com/aleksey-45/AIAOMR) 保存运行链、本次的两笔候选修复（`a19bbe7e`、`7f1b57a5`）与逐字灰度导出（`caf03306`）。
 
 下一步工作是：先审计 truth 网格与 X（`dead` / `Muted`）的缺失，再做真值对齐与二审；写 `PREREG.md`；实现训练 harness，在 C0–C4 与自然 P/V 上跑 B0、经典模型与 CNN；再做拒认、校准、hard negatives 与端到端回流。
 
