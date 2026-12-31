@@ -41,6 +41,7 @@ body {
   color: var(--ink);
   font-family: var(--font-serif);
   font-size: var(--fs-3);
+  font-weight: 500;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
