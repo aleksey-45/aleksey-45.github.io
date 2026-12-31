@@ -36,6 +36,7 @@
   color: var(--dim);
   font-family: var(--font-mono);
   font-size: var(--fs-1);
+  font-weight: 500;
   line-height: 1.5;
   letter-spacing: 0.06em;
   cursor: pointer;
@@ -44,6 +45,7 @@
 .filter:hover { color: var(--ink); }
 .filter[aria-pressed="true"] {
   color: var(--ink);
+  font-weight: 700;
   text-decoration: underline;
   text-underline-offset: 4px;
   text-decoration-thickness: 1px;
@@ -162,6 +164,7 @@
   color: var(--ink);
   font-family: var(--font-mono);
   font-size: var(--fs-1);
+  font-weight: 500;
   letter-spacing: 0.04em;
   outline: none;
   transition: border-color 0.2s var(--ease);
