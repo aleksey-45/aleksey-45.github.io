@@ -62,7 +62,6 @@ export function Footer() {
           © {site.year} {site.name}
         </span>
         <span className="footer__links">
-          <a href="/archive/index.html">旧版归档</a>
           <a href="/rss.xml">RSS</a>
           <a href={site.github} target="_blank" rel="noreferrer">
             GITHUB

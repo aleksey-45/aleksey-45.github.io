@@ -8,9 +8,9 @@
   --line-strong: rgba(255, 255, 255, 0.34);
   --surface: #1A1A1A;
 
-  /* Allowed font families: serif + mono only. */
-  --font-serif: "IBM Plex Serif", Georgia, "Songti SC", "SimSun", serif;
-  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  /* Serif only: Noto Serif SC covers Latin + CJK; Courier Prime is a serif monospace. */
+  --font-serif: "Noto Serif SC", Georgia, "Songti SC", "SimSun", serif;
+  --font-mono: "Courier Prime", "Noto Serif SC", "Courier New", monospace;
 
   /* Fixed type scale — every font-size in this file uses these tokens. */
   --fs-1: 0.75rem;   /* 12px: labels, metadata, mono UI */
