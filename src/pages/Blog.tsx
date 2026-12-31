@@ -1,4 +1,4 @@
-import { useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { allTags, formatDate, posts } from '../content';
 import '../styles/blog.css';
@@ -15,8 +15,6 @@ function normalize(value: string): string {
 
 export default function Blog({ tag, onTagChange }: BlogProps) {
   const [query, setQuery] = useState('');
-  const asideRef = useRef<HTMLElement>(null);
-  const searchRef = useRef<HTMLInputElement>(null);
 
   const visible = useMemo(() => {
     const byTag = tag ? posts.filter((p) => p.tags.includes(tag)) : posts;
@@ -60,80 +58,58 @@ export default function Blog({ tag, onTagChange }: BlogProps) {
 
   const searching = normalize(query).length > 0;
 
-  // Keep the archive sidebar top aligned with the search box.
-  useLayoutEffect(() => {
-    const aside = asideRef.current;
-    const search = searchRef.current;
-    if (!aside || !search) return undefined;
-    const align = () => {
-      const wrapLeft = aside.parentElement?.getBoundingClientRect().top ?? 0;
-      const top = search.getBoundingClientRect().top - wrapLeft - 40;
-      aside.style.marginTop = `${Math.max(0, Math.round(top))}px`;
-    };
-    align();
-    const ro = new ResizeObserver(align);
-    ro.observe(search);
-    window.addEventListener('resize', align);
-    return () => {
-      ro.disconnect();
-      window.removeEventListener('resize', align);
-    };
-  }, []);
-
   return (
     <main className="wrap blog blog-page">
       <div className="blog__layout">
         <div className="blog__main">
           <header className="blog__head">
             <h1>文章</h1>
+            <div className="blog__search">
+              <label className="blog__search-label" htmlFor="blog-search-input">
+                搜索文章
+              </label>
+              <input
+                id="blog-search-input"
+                className="blog__search-input"
+                type="search"
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder="搜索文章"
+                aria-label="搜索文章"
+                autoComplete="off"
+                spellCheck={false}
+              />
+              {searching && (
+                <button
+                  type="button"
+                  className="blog__search-clear"
+                  onClick={() => setQuery('')}
+                  aria-label="清除搜索"
+                >
+                  清除
+                </button>
+              )}
+            </div>
           </header>
-
-          <div className="blog__search">
-            <label className="blog__search-label" htmlFor="blog-search-input">
-              搜索文章
-            </label>
-            <input
-              id="blog-search-input"
-              ref={searchRef}
-              className="blog__search-input"
-              type="search"
-              value={query}
-              onChange={(e) => setQuery(e.target.value)}
-              placeholder="搜索文章"
-              aria-label="搜索文章"
-              autoComplete="off"
-              spellCheck={false}
-            />
-            {searching && (
-              <button
-                type="button"
-                className="blog__search-clear"
-                onClick={() => setQuery('')}
-                aria-label="清除搜索"
-              >
-                清除
-              </button>
-            )}
-          </div>
 
           <nav className="blog__filters" aria-label="按标签筛选">
             <ul className="filters">
               <li>
                 <button
                   type="button"
-                  className="filter-chip"
+                  className="filter"
                   aria-pressed={!tag}
                   onClick={() => onTagChange('')}
                 >
                   全部
-                  <span className="filter-chip__count">{posts.length}</span>
+                  <span className="filter__count">{posts.length}</span>
                 </button>
               </li>
               {allTags.map((t) => (
                 <li key={t}>
                   <button
                     type="button"
-                    className="filter-chip"
+                    className="filter"
                     aria-pressed={tag === t}
                     onClick={() => onTagChange(t)}
                   >
@@ -185,7 +161,7 @@ export default function Blog({ tag, onTagChange }: BlogProps) {
           </ol>
         </div>
 
-        <aside className="blog__aside" ref={asideRef} aria-label="归档">
+        <aside className="blog__aside" aria-label="归档">
           {months.map(({ key, label, list }) => {
             const isOpen = openMonths.has(key);
             return (

@@ -20,7 +20,7 @@
 .blog-page .entry-reveal:nth-child(5) { animation-delay: 0.36s; }
 .blog-page .entry-reveal:nth-child(n + 6) { animation-delay: 0.42s; }
 
-.filter-chip:active { transform: scale(0.96); }
+.filter:active { color: var(--ink); }
 
 .post-page--article .post__back,
 .post-page--article .post__header,
