@@ -9,7 +9,7 @@ tags: [工程, 机器学习]
 
 先从我的项目 [AIAOMR](https://github.com/aleksey-45/AIAOMR) 说起。
 
-<img src="/logos/aiaomr-lockup.webp" alt="AIAOMR" class="logo-img" style="width: 340px; height: auto; margin: 0 auto;">
+<img src="/logos/aiaomr-lockup.webp" alt="AIAOMR" class="logo-img" style="width: 340px; height: auto;">
 
 AIAOMR 能把乐谱图片转成 Guitar Pro / MusicXML 文件。这个项目目前的运行链是纯 C++20，无神经网络。
 
@@ -164,18 +164,18 @@ repeat_ending 和 tuplet 则更宽：前者的文字带里会带出字母、符�
 
 | 标签 |  数量 | 标签 |  数量 |
 | ---- | ----: | ---- | ----: |
-| 0    | 2,156 | 6    | 2,616 |
-| 1    | 4,825 | 7    | 2,638 |
+| 0    | 2,157 | 6    | 2,616 |
+| 1    | 4,824 | 7    | 2,639 |
 | 2    | 2,667 | 8    | 1,994 |
-| 3    | 3,491 | 9    | 1,172 |
-| 4    | 2,203 | X    |   615 |
-| 5    | 4,600 |      |       |
+| 3    | 3,488 | 9    | 1,172 |
+| 4    | 2,204 | X    |   615 |
+| 5    | 4,601 |      |       |
 
 可以看到类别分布很不均衡：1、5、3 多，X 与 9 少；后面需要通过相关的统计学方法来进一步分析和调整，让数据集真正适合训练。
 
 研究仓 [AIAOMR-research](https://github.com/aleksey-45/AIAOMR-research) 保存研究计划、数据脚本、审阅工具、标签与实验记录。
 
-`original` 与 `clean` 数据包在 [数据集 Release](https://github.com/aleksey-45/AIAOMR-research/releases/tag/dataset-2026-12-31)。
+`original`、`clean` 与 `dedup` 数据包在 [数据集 Release](https://github.com/aleksey-45/AIAOMR-research/releases/tag/dataset-2026-12-31)。
 
 产品仓 [AIAOMR](https://github.com/aleksey-45/AIAOMR) 保存运行链与本次的两笔候选修复（`a19bbe7e`、`7f1b57a5`）。
 
