@@ -22,7 +22,7 @@
   flex-wrap: wrap;
   gap: 6px 18px;
   margin: 18px 0 0;
-  padding: 0 0 14px;
+  padding: 0 0 14px var(--indent);
   list-style: none;
   border-bottom: 1px solid var(--line);
 }
@@ -62,7 +62,7 @@
   list-style: none;
 }
 .entries > li {
-  padding: 28px 0;
+  padding: 28px 0 28px var(--indent);
   border-bottom: 1px solid var(--line);
   transition: background-color 0.3s var(--ease);
 }

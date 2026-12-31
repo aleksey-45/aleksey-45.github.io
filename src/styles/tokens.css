@@ -8,9 +8,9 @@
   --line-strong: rgba(255, 255, 255, 0.34);
   --surface: #1A1A1A;
 
-  /* Serif only: Noto Serif SC covers Latin + CJK; Courier Prime is a serif monospace. */
+  /* Serif only: Noto Serif SC covers Latin + CJK; Xanh Mono is a tall serif monospace. */
   --font-serif: "Noto Serif SC", Georgia, "Songti SC", "SimSun", serif;
-  --font-mono: "Courier Prime", "Noto Serif SC", "Courier New", monospace;
+  --font-mono: "Xanh Mono", "Noto Serif SC", "Courier New", monospace;
 
   /* Fixed type scale — every font-size in this file uses these tokens. */
   --fs-1: 0.75rem;   /* 12px: labels, metadata, mono UI */
@@ -31,6 +31,7 @@
   --hl-comment: #8a8a8a;
   --link: #6ea8fe;
   --ease: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --indent: 8px;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -71,6 +72,13 @@ a { color: inherit; }
 .wrap.blog,
 .wrap.post-page {
   padding-inline: clamp(20px, 4vw, 48px);
+}
+@media (min-width: 601px) {
+  .wrap.blog,
+  .wrap.post-page {
+    position: relative;
+    left: calc(var(--indent) * -1);
+  }
 }
 .wrap.blog {
   max-width: 1120px;

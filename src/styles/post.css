@@ -43,6 +43,15 @@
   letter-spacing: 0.01em;
   text-wrap: balance;
 }
+.post__desc {
+  margin: 14px 0 0;
+  padding-left: var(--indent);
+  color: var(--dim);
+  font-family: var(--font-serif);
+  font-weight: 500;
+  font-size: var(--fs-3);
+  line-height: 1.85;
+}
 .post-page--missing { min-height: 60vh; }
 .post-page--loading { min-height: 60vh; }
 .post__loading {
@@ -105,7 +114,7 @@
   background: var(--faint);
 }
 
-.prose { max-width: 680px; }
+.prose { max-width: 680px; padding-left: var(--indent); }
 .prose > :first-child { margin-top: 0; }
 .prose h2 {
   margin: 2.2em 0 0.7em;
@@ -413,7 +422,7 @@
   grid-template-columns: 1fr 1fr;
   gap: 16px;
   margin-top: 56px;
-  padding-top: 24px;
+  padding: 24px 0 0 var(--indent);
   border-top: 1px solid var(--line);
   max-width: 680px;
 }
