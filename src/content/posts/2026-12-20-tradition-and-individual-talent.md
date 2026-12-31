@@ -3,7 +3,7 @@ title: 传统与个人才能
 description: T. S. 艾略特《传统与个人才能》中译；原文据 The Sacred Wood（Methuen, 1920），罗甫文译。
 date: 2026-06-18
 tags: [翻译, 艾略特]
-author: 托马斯·斯特恩斯·艾略特
+author: Thomas Stearns Eliot
 ---
 
 > 作者：T. S. 艾略特　译者：罗甫文
